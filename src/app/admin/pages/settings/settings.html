@@ -1,0 +1,76 @@
+<section class="settings-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1>Paramètres</h1>
+      <p class="subtitle">Gérez votre profil administrateur et les réglages de sécurité depuis le backend.</p>
+    </div>
+    <button class="primary-btn" type="button" (click)="saveProfile()" [disabled]="loading || savingProfile">
+      {{ savingProfile ? 'Enregistrement...' : 'Enregistrer les modifications' }}
+    </button>
+  </header>
+
+  <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <div class="settings-grid">
+    <article class="settings-card">
+      <h2>Profil</h2>
+      <p>Gardez les coordonnées de l'administrateur à jour.</p>
+      <div class="field-grid">
+        <label>
+          Nom complet
+          <input type="text" name="fullName" [(ngModel)]="profile.fullName" placeholder="Administrateur Aurum" />
+        </label>
+        <label>
+          Email
+          <input type="email" name="email" [(ngModel)]="profile.email" placeholder="admin@atlastravel.com" />
+        </label>
+        <label>
+          Téléphone
+          <input type="text" name="phone" [(ngModel)]="profile.phone" placeholder="+212 600 000 000" />
+        </label>
+      </div>
+    </article>
+
+    <article class="settings-card">
+      <h2>Sécurité</h2>
+      <p>Vérifiez les paramètres d'authentification par défaut pour votre équipe.</p>
+      <div class="toggle-row">
+        <div>
+          <h3>Authentification à deux facteurs</h3>
+          <span>Exiger la 2FA pour tous les responsables.</span>
+        </div>
+        <button class="ghost-btn" type="button">Activée</button>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <h3>Expiration de session</h3>
+          <span>Déconnexion automatique après 30 minutes.</span>
+        </div>
+        <button class="ghost-btn" type="button">30 min</button>
+      </div>
+    </article>
+
+    <article class="settings-card">
+      <h2>Mot de passe</h2>
+      <p>Mettez à jour le mot de passe administrateur directement depuis le backend.</p>
+      <div class="field-grid password-grid">
+        <label>
+          Mot de passe actuel
+          <input type="password" name="currentPassword" [(ngModel)]="passwordForm.currentPassword" />
+        </label>
+        <label>
+          Nouveau mot de passe
+          <input type="password" name="newPassword" [(ngModel)]="passwordForm.newPassword" minlength="4" />
+        </label>
+        <label>
+          Confirmer le nouveau mot de passe
+          <input type="password" name="confirmPassword" [(ngModel)]="passwordForm.confirmPassword" minlength="4" />
+        </label>
+      </div>
+      <button class="ghost-btn" type="button" (click)="changePassword()" [disabled]="savingPassword">
+        {{ savingPassword ? 'Mise à jour...' : 'Mettre à jour le mot de passe' }}
+      </button>
+    </article>
+  </div>
+</section>

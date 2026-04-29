@@ -1,0 +1,84 @@
+<section class="searches-page">
+	<header class="page-header">
+		<div>
+			<p class="eyebrow">Analytique</p>
+			<h1>Analyse des recherches</h1>
+			<p class="subtitle">Suivez ce que les voyageurs recherchent sur la plateforme.</p>
+		</div>
+		<button class="primary-btn" type="button">Télécharger le rapport</button>
+	</header>
+
+	<p class="status-message" *ngIf="loading">Chargement des recherches...</p>
+	<p class="status-message error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+	<div class="top-searches">
+		<article class="highlight-card" *ngFor="let item of topSearches; trackBy: trackById">
+			<p class="label">Mot-clé principal</p>
+			<h3>{{ item.keyword }}</h3>
+			<div class="metric">
+				<span class="value">{{ item.count | number }}</span>
+				<span class="chip">Recherches</span>
+			</div>
+			<div class="mini-trend" aria-hidden="true">
+				<span *ngFor="let point of item.trend" [style.height.px]="point / 3"></span>
+			</div>
+		</article>
+	</div>
+
+	<div class="chart-card">
+		<div class="chart-header">
+			<div>
+				<h2>Tendances de recherche</h2>
+				<p>Volume mensuel de recherche sur les destinations les plus consultées.</p>
+			</div>
+			<button class="ghost-btn" type="button">6 derniers mois</button>
+		</div>
+		<div class="chart-placeholder">
+			<div class="chart-grid"></div>
+			<p>Emplacement du graphique</p>
+		</div>
+	</div>
+
+	<div class="controls-card">
+		<div class="search-field">
+			<span class="icon">search</span>
+			<input
+				type="text"
+				placeholder="Rechercher des mots-clés"
+				[(ngModel)]="searchTerm"
+				aria-label="Rechercher un mot-clé"
+			/>
+		</div>
+		<button class="ghost-btn" type="button" (click)="toggleSort()">
+			Trier par popularité : {{ sortDirection === 'desc' ? 'Du plus élevé au plus faible' : 'Du plus faible au plus élevé' }}
+		</button>
+	</div>
+
+	<div class="table-card">
+		<div class="table-header">
+			<h2>Activité de recherche</h2>
+			<p>{{ filteredSearches.length }} mots-clés suivis</p>
+		</div>
+		<div class="table-wrapper">
+			<table>
+				<thead>
+					<tr>
+						<th>Mot-clé</th>
+						<th>Recherches</th>
+						<th>Dernière recherche</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr *ngFor="let item of filteredSearches; trackBy: trackById">
+						<td class="keyword">
+							<span>{{ item.keyword }}</span>
+							<span class="badge" *ngIf="topSearches[0]?.id === item.id">Top</span>
+						</td>
+						<td class="count">{{ item.count | number }}</td>
+						<td class="date">{{ item.lastSearched }}</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</div>
+</section>

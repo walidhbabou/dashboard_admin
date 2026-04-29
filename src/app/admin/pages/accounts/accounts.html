@@ -1,0 +1,103 @@
+<section class="accounts-page">
+	<header class="page-header">
+		<div>
+			<p class="eyebrow">Comptes</p>
+			<h1>Comptes utilisateurs</h1>
+			<p class="subtitle">Contrôlez les accès et gardez les profils voyageurs conformes.</p>
+		</div>
+		<button class="primary-btn" type="button">Ajouter un compte</button>
+	</header>
+
+	<div class="filters-card">
+		<div class="search-field">
+			<span class="icon">search</span>
+			<input
+				type="text"
+				placeholder="Rechercher par nom ou e-mail"
+				[(ngModel)]="searchTerm"
+				(ngModelChange)="onFiltersChange()"
+				aria-label="Rechercher des comptes"
+			/>
+		</div>
+		<label class="status-filter">
+			Statut
+			<select [(ngModel)]="statusFilter" (ngModelChange)="onFiltersChange()">
+				<option value="Tous">Tous</option>
+				<option value="Actif">Actif</option>
+				<option value="Bloqué">Bloqué</option>
+			</select>
+		</label>
+	</div>
+
+	<div class="table-card">
+		<div class="table-header">
+			<div>
+				<h2>Comptes</h2>
+				<p>{{ filteredAccounts.length }} utilisateurs au total</p>
+			</div>
+			<button class="ghost-btn" type="button">Exporter</button>
+		</div>
+
+		<div class="table-wrapper">
+			<table>
+				<thead>
+					<tr>
+						<th>Nom</th>
+						<th>E-mail</th>
+						<th>Statut</th>
+						<th>Créé le</th>
+						<th>Activation</th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr *ngIf="pagedAccounts.length === 0">
+						<td class="table-state" colspan="6">Aucun compte ne correspond à vos filtres.</td>
+					</tr>
+					<tr *ngFor="let account of pagedAccounts; trackBy: trackById">
+						<td class="name-cell" data-label="Nom">
+							<span class="avatar">{{ account.name.charAt(0) }}</span>
+							<span>{{ account.name }}</span>
+						</td>
+						<td class="muted" data-label="E-mail">{{ account.email }}</td>
+						<td data-label="Statut">
+							<span class="status-badge" [class.blocked]="account.status === 'Bloqué'">
+								{{ account.status }}
+							</span>
+						</td>
+						<td class="muted" data-label="Créé le">{{ account.createdAt }}</td>
+						<td data-label="Activation">
+							<label class="toggle">
+								<input
+									type="checkbox"
+									[checked]="account.status === 'Actif'"
+									(change)="toggleStatus(account)"
+									aria-label="Basculer le statut du compte"
+								/>
+								<span class="slider"></span>
+							</label>
+						</td>
+						<td data-label="Actions">
+							<div class="actions">
+								<button class="link-btn" type="button">Modifier</button>
+								<button class="link-btn danger" type="button">Supprimer</button>
+							</div>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+
+		<div class="pagination">
+			<span>Page {{ currentPage }} sur {{ totalPages }}</span>
+			<div class="page-controls">
+				<button class="ghost-btn" type="button" (click)="goToPage(currentPage - 1)">
+					Précédent
+				</button>
+				<button class="ghost-btn" type="button" (click)="goToPage(currentPage + 1)">
+					Suivant
+				</button>
+			</div>
+		</div>
+	</div>
+</section>

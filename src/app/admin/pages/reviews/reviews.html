@@ -1,0 +1,90 @@
+<section class="reviews-page">
+	<header class="page-header">
+		<div>
+			<p class="eyebrow">Modération</p>
+			<h1>Avis des utilisateurs</h1>
+			<p class="subtitle">Analysez les retours des voyageurs et maintenez une expérience irréprochable.</p>
+		</div>
+		<div class="header-metrics">
+			<div>
+				<span class="metric-value">{{ totalReviews }}</span>
+				<span class="metric-label">Avis chargés</span>
+			</div>
+			<div>
+				<span class="metric-value">{{ averageRating }}</span>
+				<span class="metric-label">Note moyenne</span>
+			</div>
+		</div>
+	</header>
+
+	<div class="filters-card">
+		<div class="search-field">
+			<span class="icon">search</span>
+			<input
+				type="text"
+				placeholder="Rechercher par nom ou commentaire"
+				[(ngModel)]="searchTerm"
+				aria-label="Rechercher des avis"
+			/>
+		</div>
+		<label class="rating-filter">
+			Note
+			<select [(ngModel)]="ratingFilter">
+				<option value="All">Toutes les notes</option>
+				<option [ngValue]="5">5 étoiles</option>
+				<option [ngValue]="4">4 étoiles</option>
+				<option [ngValue]="3">3 étoiles</option>
+				<option [ngValue]="2">2 étoiles</option>
+				<option [ngValue]="1">1 étoile</option>
+			</select>
+		</label>
+	</div>
+
+	<p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+	<div class="loading-state" *ngIf="loading">Chargement des avis depuis le backend...</div>
+
+	<div class="empty-state" *ngIf="!loading && filteredReviews.length === 0">
+		Aucun avis ne correspond à vos filtres.
+	</div>
+
+	<div class="reviews-grid">
+		<article class="review-card" *ngFor="let review of filteredReviews; trackBy: trackById">
+			<div class="card-header">
+				<div>
+					<h3>Utilisateur #{{ review.userId }}</h3>
+					<p class="date">Lieu #{{ review.placeId }} · Mis à jour le {{ formatDate(review.updatedAt) }}</p>
+				</div>
+				<span class="rating-badge rating-{{ review.rating }}">
+					{{ review.rating }}.0
+				</span>
+			</div>
+
+			<div class="stars" aria-label="Note {{ review.rating }} sur 5">
+				<span class="star" *ngFor="let _ of [1,2,3,4,5]; let i = index">
+					<svg viewBox="0 0 24 24" [class.filled]="i < review.rating" aria-hidden="true">
+						<path
+							d="M12 2.5l2.92 5.91 6.52.95-4.72 4.6 1.12 6.5L12 17.8 6.16 20.46l1.12-6.5-4.72-4.6 6.52-.95L12 2.5z"
+						/>
+					</svg>
+				</span>
+			</div>
+
+			<p class="comment">{{ review.comment }}</p>
+
+			<div class="card-footer">
+				<span class="status">
+					Créé {{ formatRelativeDate(review.createdAt) }}
+				</span>
+				<div class="actions">
+					<button class="link-btn" type="button" (click)="editReview(review)" [disabled]="editingReviewId === review.id">
+						{{ editingReviewId === review.id ? 'Enregistrement...' : 'Modifier' }}
+					</button>
+					<button class="link-btn danger" type="button" (click)="deleteReview(review)" [disabled]="deletingReviewId === review.id">
+						{{ deletingReviewId === review.id ? 'Suppression...' : 'Supprimer' }}
+					</button>
+				</div>
+			</div>
+		</article>
+	</div>
+</section>

@@ -1,0 +1,186 @@
+.heatmap-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 32px;
+  min-height: calc(100vh - 72px);
+  background: radial-gradient(circle at top left, #f8fbff, #e7f0ff 45%, #f8fbff 100%);
+  color: #0b1b3a;
+}
+
+.page-header h1 {
+  margin: 8px 0 6px;
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5b729a;
+  margin: 0;
+}
+
+.subtitle {
+  margin: 0;
+  color: #4a648b;
+}
+
+.filters-card,
+.stat-card,
+.heatmap-card {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 14px 32px rgba(11, 27, 58, 0.08);
+}
+
+.filters-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 20px;
+}
+
+.filters-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: #4a648b;
+  min-width: 190px;
+}
+
+.filters-card select {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.stat-card {
+  padding: 18px 20px;
+}
+
+.stat-card .label {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #64748b;
+}
+
+.stat-card h2 {
+  margin: 8px 0 4px;
+  font-size: 24px;
+}
+
+.hint {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.heatmap-card {
+  padding: 20px;
+}
+
+.heatmap-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.heatmap-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.heatmap-header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.map-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.google-map {
+  width: 100%;
+  height: 460px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+
+.legend {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #334155;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.dot.low {
+  background: #38bdf8;
+}
+
+.dot.mild {
+  background: #22c55e;
+}
+
+.dot.warm {
+  background: #eab308;
+}
+
+.dot.hot {
+  background: #f97316;
+}
+
+.dot.very-hot {
+  background: #dc2626;
+}
+
+@media (max-width: 900px) {
+  .heatmap-page {
+    padding: 22px 16px;
+  }
+
+  .heatmap-card {
+    overflow-x: auto;
+  }
+
+  .google-map {
+    height: 380px;
+  }
+}

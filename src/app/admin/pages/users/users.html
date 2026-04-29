@@ -1,0 +1,127 @@
+<section class="users-page">
+	<header class="page-header">
+		<div>
+			<p class="eyebrow">Administration</p>
+			<h1>Utilisateurs</h1>
+			<p class="subtitle">Gérez les accès de votre plateforme touristique avec clarté et confiance.</p>
+		</div>
+		<button class="primary-btn" type="button" (click)="openInviteDialog()" [disabled]="inviteLoading">
+			{{ inviteLoading ? 'Invitation...' : 'Inviter un utilisateur' }}
+		</button>
+	</header>
+
+	<div class="filters-card">
+		<div class="search-field">
+			<span class="icon">search</span>
+			<input
+				type="text"
+				placeholder="Rechercher par nom ou e-mail"
+				[(ngModel)]="searchTerm"
+				(ngModelChange)="onFiltersChange()"
+				aria-label="Rechercher des utilisateurs"
+			/>
+		</div>
+		<div class="select-group">
+			<label>
+				Statut
+				<select [(ngModel)]="statusFilter" (ngModelChange)="onFiltersChange()">
+					<option value="Tous">Tous</option>
+					<option value="Actif">Actif</option>
+					<option value="Inactif">Inactif</option>
+				</select>
+			</label>
+			<label>
+				Rôle
+				<select [(ngModel)]="roleFilter" (ngModelChange)="onFiltersChange()">
+					<option value="Tous">Tous</option>
+					<option *ngFor="let role of availableRoles" [value]="role">
+						{{ role }}
+					</option>
+				</select>
+			</label>
+		</div>
+	</div>
+
+	<p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+	<div class="table-card">
+		<div class="table-header">
+			<div>
+				<h2>Membres de l'équipe</h2>
+				<p>{{ filteredUsers.length }} utilisateurs au total</p>
+			</div>
+			<button class="ghost-btn" type="button">Exporter</button>
+		</div>
+
+		<div class="table-wrapper">
+			<table>
+				<thead>
+					<tr>
+						<th>Nom</th>
+						<th>Identifiant</th>
+						<th>E-mail</th>
+						<th>Rôle</th>
+						<th>Statut</th>
+						<th>Téléphone</th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr *ngIf="loading">
+						<td class="table-state" colspan="7">Chargement des utilisateurs depuis le backend...</td>
+					</tr>
+					<tr *ngIf="!loading && pagedUsers.length === 0">
+						<td class="table-state" colspan="7">Aucun utilisateur ne correspond à vos filtres.</td>
+					</tr>
+					<tr *ngFor="let user of pagedUsers; trackBy: trackById">
+						<td>
+							<div class="name-cell">
+								<span class="avatar">{{ user.name.charAt(0) }}</span>
+								<span>
+									{{ user.name }}
+									<small>{{ user.username }}</small>
+								</span>
+							</div>
+						</td>
+						<td class="muted">{{ user.username }}</td>
+						<td class="muted">{{ user.email }}</td>
+						<td>
+							<span class="role-chip">{{ user.role }}</span>
+						</td>
+						<td>
+							<span class="status-badge" [class.inactive]="user.status === 'Inactif'">
+								{{ user.status }}
+							</span>
+						</td>
+						<td class="muted">{{ user.phone }}</td>
+						<td>
+							<div class="actions">
+								<button class="link-btn" type="button" (click)="viewUser(user)">Voir</button>
+								<button
+									class="link-btn"
+									type="button"
+									(click)="toggleStatus(user)"
+									[disabled]="actionUserId === user.id"
+								>
+									{{ user.status === 'Actif' ? 'Désactiver' : 'Activer' }}
+								</button>
+							</div>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+
+		<div class="pagination">
+			<span>Page {{ currentPage }} sur {{ totalPages }}</span>
+			<div class="page-controls">
+				<button class="ghost-btn" type="button" (click)="goToPage(currentPage - 1)">
+					Précédent
+				</button>
+				<button class="ghost-btn" type="button" (click)="goToPage(currentPage + 1)">
+					Suivant
+				</button>
+			</div>
+		</div>
+	</div>
+</section>

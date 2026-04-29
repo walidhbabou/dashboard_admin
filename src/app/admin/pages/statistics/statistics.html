@@ -1,0 +1,126 @@
+<section class="stats-page">
+	<header class="page-header">
+		<div>
+			<p class="eyebrow">Analytique</p>
+			<h1>Statistiques</h1>
+			<p class="subtitle">Vue des tendances des dernières semaines, pensée pour comparer le rythme, la répartition et le volume.</p>
+		</div>
+		<div class="page-actions">
+			<button class="primary-btn" type="button" (click)="loadStats()" [disabled]="loading">
+				{{ loading ? 'Actualisation...' : 'Recalculer les indicateurs' }}
+			</button>
+			<button class="ghost-btn" type="button" (click)="exportStatisticsPdf()" [disabled]="exportingPdf">
+				{{ exportingPdf ? 'Export...' : 'Exporter PDF' }}
+			</button>
+		</div>
+	</header>
+
+	<section class="scope-strip" aria-label="Report scope">
+		<span>12 semaines glissantes</span>
+		<span>Mélange des canaux sur 30 jours</span>
+		<span>Journal d'activité backend</span>
+	</section>
+
+	<div class="status-state" *ngIf="loading">Chargement des statistiques depuis le backend...</div>
+	<div class="status-state is-error" *ngIf="!loading && errorMessage">{{ errorMessage }}</div>
+
+	<div class="stats-grid" *ngIf="!loading && stats.length > 0">
+		<article class="stat-card" *ngFor="let stat of stats; trackBy: trackById">
+			<div class="stat-header">
+				<p>{{ stat.title }}</p>
+				<span class="delta">{{ stat.delta }}</span>
+			</div>
+			<h2>{{ stat.value }}</h2>
+			<div class="mini-trend" aria-hidden="true">
+				<span *ngFor="let point of stat.trend" [style.height.px]="point * 3"></span>
+			</div>
+		</article>
+	</div>
+
+	<div class="insight-banner" *ngIf="!loading && stats.length > 0">
+		<div>
+			<strong>{{ lineChart.detailLeft }}</strong>
+			<p>{{ lineChart.summary }}</p>
+		</div>
+		<span>{{ lineChart.detailRight }}</span>
+	</div>
+
+	<div class="charts-grid" *ngIf="!loading">
+		<article class="chart-card chart-card--wide">
+			<header class="chart-header">
+				<div>
+					<h3>{{ lineChart.title }}</h3>
+					<p>{{ lineChart.summary }}</p>
+				</div>
+				<span class="chip">{{ lineChart.chip }}</span>
+			</header>
+			<div class="chart-panel chart-panel--line">
+				<svg class="chart-svg" viewBox="0 0 900 260" preserveAspectRatio="none" aria-hidden="true">
+					<defs>
+						<linearGradient id="projectedFill" x1="0" y1="0" x2="1" y2="0">
+							<stop offset="0%" stop-color="#fbbf24" stop-opacity="0.48" />
+							<stop offset="100%" stop-color="#f59e0b" stop-opacity="0.2" />
+						</linearGradient>
+						<linearGradient id="actualFill" x1="0" y1="0" x2="1" y2="0">
+							<stop offset="0%" stop-color="#93c5fd" stop-opacity="0.3" />
+							<stop offset="100%" stop-color="#3b82f6" stop-opacity="0.52" />
+						</linearGradient>
+					</defs>
+
+					<g class="chart-grid-group">
+						<line *ngFor="let y of lineGridRows" x1="0" [attr.y1]="y" x2="900" [attr.y2]="y"></line>
+						<line *ngFor="let x of lineGridColumns" [attr.x1]="x" y1="0" [attr.x2]="x" y2="260"></line>
+					</g>
+
+					<path class="chart-area chart-area--projected" [attr.d]="lineChart.projectedAreaPath"></path>
+					<path class="chart-line chart-line--projected" [attr.d]="lineChart.projectedPath"></path>
+
+					<path class="chart-area chart-area--actual" [attr.d]="lineChart.actualAreaPath"></path>
+					<path class="chart-line chart-line--actual" [attr.d]="lineChart.actualPath"></path>
+
+					<circle class="chart-point chart-point--projected" [attr.cx]="lineChart.projectedEndX" [attr.cy]="lineChart.projectedEndY" r="6"></circle>
+					<circle class="chart-point chart-point--actual" [attr.cx]="lineChart.actualEndX" [attr.cy]="lineChart.actualEndY" r="6"></circle>
+				</svg>
+
+				<div class="chart-legend">
+					<span *ngFor="let item of lineChart.legend">
+						<i [style.background]="item.color"></i>
+						{{ item.label }}
+					</span>
+				</div>
+			</div>
+			<footer class="chart-footer">
+				<span>{{ lineChart.detailLeft }}</span>
+				<span>{{ lineChart.detailRight }}</span>
+			</footer>
+		</article>
+
+		<article class="chart-card">
+			<header class="chart-header">
+				<div>
+					<h3>{{ donutChart.title }}</h3>
+					<p>{{ donutChart.summary }}</p>
+				</div>
+				<span class="chip">{{ donutChart.chip }}</span>
+			</header>
+			<div class="chart-panel chart-panel--donut">
+				<div class="donut-ring" [style.background]="donutChart.ringStyle"></div>
+				<div class="donut-center">
+					<span class="donut-value">{{ donutChart.centerValue }}</span>
+					<span class="donut-label">{{ donutChart.centerLabel }}</span>
+				</div>
+			</div>
+			<ul class="legend-list">
+				<li *ngFor="let item of donutChart.legend">
+					<span class="legend-dot" [style.background]="item.color"></span>
+					<span class="legend-name">{{ item.label }}</span>
+					<strong>{{ item.value }}</strong>
+				</li>
+			</ul>
+			<footer class="chart-footer">
+				<span>{{ donutChart.detailLeft }}</span>
+				<span>{{ donutChart.detailRight }}</span>
+			</footer>
+		</article>
+	</div>
+</section>

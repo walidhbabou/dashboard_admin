@@ -1,0 +1,88 @@
+<section class="login-page">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div>
+        <h1>Accès administrateur</h1>
+        <p>Connectez-vous pour administrer le tableau de bord en toute sécurité.</p>
+      </div>
+    </div>
+
+    <form #loginForm="ngForm" (ngSubmit)="onSubmit(loginForm)" class="login-form" novalidate>
+      <label>
+        Identifiant ou e-mail
+        <input
+          type="text"
+          name="identifier"
+          [(ngModel)]="identifier"
+          placeholder="admin ou admin@appguid.local"
+          required
+          autocomplete="username"
+        />
+      </label>
+
+      <label>
+        Mot de passe
+        <input
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          placeholder="Saisissez le mot de passe administrateur"
+          required
+          minlength="4"
+          autocomplete="current-password"
+        />
+      </label>
+
+      <div class="form-row">
+        <label class="checkbox">
+          <input type="checkbox" name="rememberMe" [(ngModel)]="rememberMe" />
+          Se souvenir de moi
+        </label>
+        <button class="link-btn" type="button">Mot de passe oublié ?</button>
+      </div>
+
+      <button class="primary-btn" type="submit" [disabled]="loading">
+        {{ loading ? 'Connexion...' : 'Ouvrir le tableau de bord' }}
+      </button>
+    </form>
+
+    <div class="mock-credentials" aria-hidden="true">
+      <p>Accès admin</p>
+      <div>
+        <span>Identifiant</span>
+        <strong>admin</strong>
+      </div>
+      <div>
+        <span>Mot de passe</span>
+        <strong>2002</strong>
+      </div>
+      <div>
+        <span>E-mail</span>
+        <strong>admin@appguid.local</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-panel">
+    <div class="panel-content">
+      <span class="chip">Réservé à l'administration</span>
+      <h2>Tout ce qu'il faut pour piloter l'expérience des voyageurs.</h2>
+      <p>Gérez les comptes, les avis et les recherches grâce à une suite analytique claire et premium.</p>
+      <div class="panel-metrics">
+        <div>
+          <span class="value">18k+</span>
+          <span class="label">Utilisateurs actifs</span>
+        </div>
+        <div>
+          <span class="value">92k</span>
+          <span class="label">Recherches suivies</span>
+        </div>
+        <div>
+          <span class="value">4.9</span>
+          <span class="label">Note moyenne</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

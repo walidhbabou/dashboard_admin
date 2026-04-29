@@ -1,0 +1,58 @@
+<section class="heatmap-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Zones chaudes</p>
+      <h1>Heatmap intelligente</h1>
+      <p class="subtitle">
+        Analyse heure par heure des zones les plus actives par categorie.
+      </p>
+    </div>
+  </header>
+
+  <div class="filters-card">
+    <label>
+      Categorie
+      <select [(ngModel)]="selectedCategory" (ngModelChange)="onFilterChange()">
+        <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
+      </select>
+    </label>
+
+    <label>
+      Heure
+      <select [(ngModel)]="selectedHour" (ngModelChange)="onFilterChange()">
+        <option *ngFor="let hour of hourSlots" [value]="hour">{{ hour }}</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="stats-grid">
+    <article class="stat-card">
+      <p class="label">Intensite moyenne</p>
+      <h2>{{ averageForSelectedHour }}%</h2>
+      <p class="hint">{{ selectedHour }} - {{ selectedCategory }}</p>
+    </article>
+    <article class="stat-card">
+      <p class="label">Zone la plus chaude</p>
+      <h2>{{ peakZoneForSelectedHour }}</h2>
+      <p class="hint">Pic observe a {{ selectedHour }}</p>
+    </article>
+  </div>
+
+  <div class="heatmap-card">
+    <div class="heatmap-header">
+      <h2>Google Map - zones chaudes</h2>
+      <p>{{ zones.length }} zones analysees</p>
+    </div>
+
+    <p class="map-error" *ngIf="mapError">{{ mapError }}</p>
+    <div class="google-map" #googleMapContainer *ngIf="!mapError"></div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="dot low"></span> Faible</div>
+      <div class="legend-item"><span class="dot mild"></span> Moderee</div>
+      <div class="legend-item"><span class="dot warm"></span> Elevee</div>
+      <div class="legend-item"><span class="dot hot"></span> Forte</div>
+      <div class="legend-item"><span class="dot very-hot"></span> Tres forte</div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,127 @@
+<div class="admin-shell">
+	<aside class="sidebar">
+		<div class="sidebar__brand">
+			<div class="brand-mark">A</div>
+			<div class="brand-text">
+				<span class="brand-title">Aurum</span>
+				<span class="brand-subtitle">Suite admin</span>
+			</div>
+		</div>
+
+		<nav class="sidebar__nav">
+			<div class="nav-section">
+				<div class="nav-title">Vue d'ensemble</div>
+				<a
+					class="nav-item"
+					routerLink="/dashboard"
+					routerLinkActive="is-active"
+					[routerLinkActiveOptions]="{ exact: true }"
+				>
+					<span class="nav-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M3 11.5L12 4l9 7.5" />
+							<path d="M5 10.5V20h14v-9.5" />
+							<path d="M9 20v-6h6v6" />
+						</svg>
+					</span>
+					<span class="nav-label">Tableau de bord</span>
+				</a>
+				<a class="nav-item" routerLink="/statistics" routerLinkActive="is-active">
+					<span class="nav-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M4 20V9" />
+							<path d="M10 20V5" />
+							<path d="M16 20v-7" />
+							<path d="M22 20v-11" />
+						</svg>
+					</span>
+					<span class="nav-label">Statistiques</span>
+				</a>
+				<a class="nav-item" routerLink="/searches" routerLinkActive="is-active">
+					<span class="nav-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<circle cx="11" cy="11" r="6" />
+							<path d="M20 20l-3.5-3.5" />
+						</svg>
+					</span>
+					<span class="nav-label">Recherches</span>
+				</a>
+				<a class="nav-item" routerLink="/heatmap" routerLinkActive="is-active">
+					<span class="nav-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M4 6h16" />
+							<path d="M4 12h16" />
+							<path d="M4 18h16" />
+							<path d="M8 4v16" />
+							<path d="M16 4v16" />
+						</svg>
+					</span>
+					<span class="nav-label">Zones chaudes</span>
+				</a>
+			</div>
+
+			<div class="nav-section">
+				<div class="nav-title">Gestion</div>
+				<a class="nav-item" routerLink="/accounts" routerLinkActive="is-active">
+					<span class="nav-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M16 19v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+							<circle cx="10" cy="7" r="3" />
+							<path d="M20 19v-2a4 4 0 0 0-3-3.9" />
+							<path d="M17 4.6a3 3 0 0 1 0 5.8" />
+						</svg>
+					</span>
+					<span class="nav-label">Comptes</span>
+				</a>
+				<a class="nav-item" routerLink="/reviews" routerLinkActive="is-active">
+					<span class="nav-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M12 3.5l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17.2 6.6 20.3l1-6.1-4.4-4.3 6.1-.9L12 3.5z" />
+						</svg>
+					</span>
+					<span class="nav-label">Avis</span>
+				</a>
+				<a class="nav-item" routerLink="/users" routerLinkActive="is-active">
+					<span class="nav-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<circle cx="12" cy="8" r="3.5" />
+							<path d="M5 20a7 7 0 0 1 14 0" />
+						</svg>
+					</span>
+					<span class="nav-label">Utilisateurs</span>
+				</a>
+			</div>
+
+		
+
+			<div class="nav-section">
+				<div class="nav-title">Administration</div>
+				<a class="nav-item" routerLink="/settings" routerLinkActive="is-active">
+					<span class="nav-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<circle cx="12" cy="12" r="3" />
+							<path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+						</svg>
+					</span>
+					<span class="nav-label">Paramètres</span>
+				</a>
+				<button class="nav-item nav-button is-logout" type="button" (click)="logout()">
+					<span class="nav-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+							<path d="M16 17l5-5-5-5" />
+							<path d="M21 12H9" />
+						</svg>
+					</span>
+					<span class="nav-label">Déconnexion</span>
+				</button>
+			</div>
+		</nav>
+
+		
+	</aside>
+
+	<main class="main">
+		<router-outlet></router-outlet>
+	</main>
+</div>

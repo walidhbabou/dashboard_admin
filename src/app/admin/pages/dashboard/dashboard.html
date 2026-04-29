@@ -1,0 +1,190 @@
+<section class="dashboard">
+	<header class="dash-header">
+		<div class="dash-title">
+			<h1>Tableau de bord</h1>
+		</div>
+		<div class="dash-actions">
+			<button class="date-range" type="button">
+				<span class="date-range__icon">CAL</span>
+				01 Juil. 2024 - 31 Juil. 2024
+				<span class="date-range__chev">v</span>
+			</button>
+			<button class="icon-button" type="button" aria-label="Notifications">
+				<span class="icon-button__glyph">BELL</span>
+				<span class="badge">8</span>
+			</button>
+			<button class="profile" type="button">
+				<span class="profile__avatar">A</span>
+				<span class="profile__meta">
+					<strong>Admin</strong>
+					<span>Administrateur</span>
+				</span>
+				<span class="profile__chev">v</span>
+			</button>
+		</div>
+	</header>
+
+	<div class="dash-subheader">
+		<span class="dash-pill">Vue d'ensemble</span>
+		<button class="dash-refresh" type="button" (click)="loadDashboard()" [disabled]="loading">
+			{{ loading ? 'Mise a jour...' : 'Actualiser' }}
+		</button>
+		<button class="dash-export" type="button" (click)="exportDashboardPdf()" [disabled]="exportingPdf">
+			{{ exportingPdf ? 'Export...' : 'Exporter PDF' }}
+		</button>
+		<span class="dash-updated">Mis a jour {{ lastUpdatedLabel }}</span>
+	</div>
+
+	<p class="status-banner" *ngIf="errorMessage">! {{ errorMessage }}</p>
+
+	<section class="summary-grid" aria-label="Cartes de synthese">
+		<article class="summary-card" *ngFor="let card of summaryCards" [ngClass]="card.tone">
+			<div class="summary-card__icon">{{ card.icon }}</div>
+			<div class="summary-card__content">
+				<span class="summary-card__label">{{ card.label }}</span>
+				<strong class="summary-card__value">{{ card.value }}</strong>
+				<span class="summary-card__delta">+ {{ card.delta }}</span>
+			</div>
+		</article>
+	</section>
+
+	<section class="chart-grid" aria-label="Graphiques">
+		<article class="chart-card">
+			<header class="chart-card__header">
+				<div>
+					<h2>Visit And Sales Statistics</h2>
+					<p>Trafic hebdomadaire et conversion</p>
+				</div>
+				<div class="chart-actions">
+					<button class="chip" type="button">Mensuel v</button>
+				</div>
+			</header>
+			<ul class="chart-legend">
+				<li *ngFor="let series of visitSeries">
+					<span>
+						<i [style.background]="series.color"></i>
+						{{ series.label }}
+					</span>
+				</li>
+			</ul>
+			<div class="bar-chart">
+				<div class="bar-chart__group" *ngFor="let row of visitStats">
+					<div class="bar-chart__bars">
+						<span *ngFor="let value of row.values; let i = index"
+							[style.height.%]="value"
+							[style.background]="visitSeries[i].color"></span>
+					</div>
+					<span class="bar-chart__label">{{ row.month }}</span>
+				</div>
+			</div>
+		</article>
+
+		<article class="chart-card">
+			<header class="chart-card__header">
+				<div>
+					<h2>Traffic Sources</h2>
+					<p>Repartition des canaux</p>
+				</div>
+				<button class="chip" type="button">Voir tout</button>
+			</header>
+			<div class="donut">
+				<div class="donut__ring" [style.background]="trafficGradient">
+					<div class="donut__center">
+						<strong>{{ totalVisits }}</strong>
+						<span>Visites totales</span>
+					</div>
+				</div>
+				<ul class="donut-legend">
+					<li *ngFor="let source of trafficSources">
+						<div>
+							<i [style.background]="source.color"></i>
+							<span>{{ source.label }}</span>
+						</div>
+						<div class="donut-legend__values">
+							<strong>{{ source.value }}%</strong>
+							<span>{{ source.count }}</span>
+						</div>
+					</li>
+				</ul>
+			</div>
+		</article>
+	</section>
+
+	<section class="lower-grid" aria-label="Synthese complementaire">
+		<article class="chart-card">
+			<header class="chart-card__header">
+				<div>
+					<h2>Top Recherches</h2>
+					<p>Recherches liees aux favoris</p>
+				</div>
+				<button class="chip" type="button">Voir tout</button>
+			</header>
+			<ul class="top-pages" *ngIf="topSearches.length; else noTopSearches">
+				<li *ngFor="let page of topSearches">
+					<span class="top-pages__path">
+						<i>SR</i>
+						{{ page.label }}
+					</span>
+					<span class="top-pages__views">{{ page.views }}</span>
+					<span class="top-pages__delta">{{ page.delta }}</span>
+				</li>
+			</ul>
+			<ng-template #noTopSearches>
+				<p class="status-banner" *ngIf="topSearchesLoading">Chargement des recherches...</p>
+				<p class="status-banner" *ngIf="!topSearchesLoading && topSearchesError">! {{ topSearchesError }}</p>
+				<p class="status-banner" *ngIf="!topSearchesLoading && !topSearchesError">Aucune recherche disponible.</p>
+			</ng-template>
+		</article>
+
+		<article class="chart-card">
+			<header class="chart-card__header">
+				<div>
+					<h2>Questions et recherches</h2>
+					<p>Volume sur les 7 derniers jours</p>
+				</div>
+				<button class="chip" type="button">7 jours</button>
+			</header>
+			<ul class="chart-legend">
+				<li *ngFor="let series of questionSeries">
+					<span>
+						<i [style.background]="series.color"></i>
+						{{ series.label }}
+					</span>
+				</li>
+			</ul>
+			<p class="status-banner" *ngIf="questionStatsLoading">Chargement des statistiques...</p>
+			<p class="status-banner" *ngIf="!questionStatsLoading && questionStatsError">! {{ questionStatsError }}</p>
+			<ng-container *ngIf="!questionStatsLoading && !questionStatsError">
+				<div class="bar-chart" *ngIf="questionStats.length; else noQuestionStats">
+					<div class="bar-chart__group" *ngFor="let row of questionStats">
+						<div class="bar-chart__bars">
+							<span *ngFor="let value of row.values; let i = index"
+								[style.height.%]="value"
+								[style.background]="questionSeries[i].color"></span>
+						</div>
+						<span class="bar-chart__label">{{ row.day }}</span>
+					</div>
+				</div>
+				<ng-template #noQuestionStats>
+					<p class="status-banner">Aucune statistique disponible sur cette periode.</p>
+				</ng-template>
+			</ng-container>
+		</article>
+
+		<article class="chart-card">
+			<header class="chart-card__header">
+				<div>
+					<h2>Activite recente</h2>
+					<p>Dernieres actions</p>
+				</div>
+			</header>
+			<ul class="activity">
+				<li *ngFor="let item of activityFeed">
+					<span class="activity__icon">{{ item.icon }}</span>
+					<span class="activity__label">{{ item.label }}</span>
+					<span class="activity__time">{{ item.time }}</span>
+				</li>
+			</ul>
+		</article>
+	</section>
+</section>
