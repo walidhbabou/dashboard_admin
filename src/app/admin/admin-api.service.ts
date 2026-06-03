@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { catchError, Observable, throwError } from 'rxjs';
 
@@ -71,6 +71,34 @@ export interface UpdateReviewRequest {
 	rating: number;
 }
 
+export interface AdminHeatmapZone {
+	id: string;
+	label: string;
+	lat: number;
+	lng: number;
+	values: Record<string, number[]>;
+}
+
+export interface CreateNotificationRequest {
+	title: string;
+	message: string;
+	type: 'INFO' | 'SUCCESS' | 'WARNING' | 'ALERT';
+	target: 'ALL' | 'USER';
+	userId?: number;
+	scheduledAt?: string | null;
+}
+
+export interface CategoryRecord {
+	id: number;
+	name: string;
+	description: string;
+}
+
+export interface CreateCategoryRequest {
+	name: string;
+	description: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
 	private readonly http = inject(HttpClient);
@@ -132,9 +160,85 @@ export class AdminApiService {
 		);
 	}
 
+	getHeatmapZones(category?: string, hour?: string): Observable<AdminHeatmapZone[]> {
+		let params = new HttpParams();
+
+		if (category?.trim()) {
+			params = params.set('category', category.trim());
+		}
+
+		if (hour?.trim()) {
+			params = params.set('hour', hour.trim());
+		}
+
+		return this.requestWithAuth((headers) =>
+			this.http.get<AdminHeatmapZone[]>(`${this.apiBaseUrl}/admin/heatmap/zones`, { headers, params }).pipe(
+				catchError((error) => {
+					// Backward compatibility: some backends expose heatmap under /core.
+					if (!(error instanceof HttpErrorResponse) || (error.status !== 403 && error.status !== 404)) {
+						return throwError(() => error);
+					}
+
+					return this.http.get<AdminHeatmapZone[]>(`${this.apiBaseUrl}/core/heatmap/zones`, { headers, params });
+				}),
+			),
+		);
+	}
+
+	createNotification(request: CreateNotificationRequest): Observable<{ id: number; message: string }> {
+		return this.requestWithAuth((headers) =>
+			this.http.post<{ id: number; message: string }>(`${this.apiBaseUrl}/admin/notifications`, request, { headers }).pipe(
+				catchError((error) => {
+					if (!(error instanceof HttpErrorResponse) || (error.status !== 403 && error.status !== 404)) {
+						return throwError(() => error);
+					}
+					return this.http.post<{ id: number; message: string }>(`${this.apiBaseUrl}/core/notifications`, request, { headers });
+				}),
+			),
+		);
+	}
+
 	exportStatisticsPdf(): Observable<Blob> {
 		return this.requestWithAuth((headers) =>
 			this.http.get(`${this.apiBaseUrl}/admin/export/statistics`, { headers, responseType: 'blob' }),
+		);
+	}
+
+	// ── Categories ────────────────────────────────────────────
+	getCategories(): Observable<CategoryRecord[]> {
+		return this.requestWithAuth((headers) =>
+			this.http.get<CategoryRecord[]>(`${this.apiBaseUrl}/core/categories`, { headers }),
+		);
+	}
+
+	createCategory(request: CreateCategoryRequest): Observable<CategoryRecord> {
+		return this.requestWithAuth((headers) =>
+			this.http.post<CategoryRecord>(`${this.apiBaseUrl}/core/categories`, request, { headers }),
+		);
+	}
+
+	updateCategory(id: number, request: CreateCategoryRequest): Observable<CategoryRecord> {
+		return this.requestWithAuth((headers) =>
+			this.http.put<CategoryRecord>(`${this.apiBaseUrl}/core/categories/${id}`, request, { headers }),
+		);
+	}
+
+	deleteCategory(id: number): Observable<void> {
+		return this.requestWithAuth((headers) =>
+			this.http.delete<void>(`${this.apiBaseUrl}/core/categories/${id}`, { headers }),
+		);
+	}
+
+	// ── History ───────────────────────────────────────────────
+	deleteHistory(id: number): Observable<void> {
+		return this.requestWithAuth((headers) =>
+			this.http.delete<void>(`${this.apiBaseUrl}/core/history/${id}`, { headers }),
+		);
+	}
+
+	getAdminStats(): Observable<any> {
+		return this.requestWithAuth((headers) =>
+			this.http.get<any>(`${this.apiBaseUrl}/admin/stats`, { headers }),
 		);
 	}
 
@@ -157,13 +261,29 @@ export class AdminApiService {
 			return null;
 		}
 
-		const accessToken = this.authService.getSession()?.accessToken;
+		const sessionToken = this.authService.getSession()?.accessToken;
+		const storedToken = this.readStoredAccessToken();
+		const accessToken = sessionToken || storedToken;
 
 		if (!accessToken) {
 			return null;
 		}
 
 		return new HttpHeaders({ Authorization: `Bearer ${accessToken}` });
+	}
+
+	private readStoredAccessToken(): string | null {
+		try {
+			const rawSession = localStorage.getItem('guid-admin-session') ?? sessionStorage.getItem('guid-admin-session');
+			if (!rawSession) {
+				return null;
+			}
+
+			const parsed = JSON.parse(rawSession) as { accessToken?: string };
+			return parsed.accessToken?.trim() ? parsed.accessToken : null;
+		} catch {
+			return null;
+		}
 	}
 
 	private normalizeError(error: unknown): Error {

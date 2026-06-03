@@ -1,7 +1,8 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, OnDestroy, PLATFORM_ID, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, PLATFORM_ID, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { environment } from '../../../../environments/environment';
+import { firstValueFrom } from 'rxjs';
+import { AdminApiService, AdminHeatmapZone } from '../../admin-api.service';
 
 type PlaceCategory = 'Tous' | 'Restaurants' | 'Cafes' | 'Hotels' | 'Attractions';
 type ZoneCategory = Exclude<PlaceCategory, 'Tous'>;
@@ -22,223 +23,187 @@ interface HeatZone {
   styleUrl: './heatmap.scss',
 })
 export class Heatmap implements AfterViewInit, OnDestroy {
-  private static googleMapsLoader: Promise<void> | null = null;
   private readonly platformId = inject(PLATFORM_ID);
-  private mapInstance: any | null = null;
-  private mapCircles: any[] = [];
-  private mapMarkers: any[] = [];
+  private readonly cdr = inject(ChangeDetectorRef);
+  private mapInstance: any = null;
+  private mapLayers: any[] = [];
 
-  @ViewChild('googleMapContainer') private readonly googleMapContainer?: ElementRef<HTMLDivElement>;
+  @ViewChild('mapContainer') private readonly mapContainer?: ElementRef<HTMLDivElement>;
 
   protected mapError = '';
+  protected dataError = '';
+  protected loading = false;
   protected readonly categories: PlaceCategory[] = ['Tous', 'Restaurants', 'Cafes', 'Hotels', 'Attractions'];
   protected readonly hourSlots = ['06h', '09h', '12h', '15h', '18h', '21h'];
   protected selectedCategory: PlaceCategory = 'Tous';
   protected selectedHour = '12h';
+  protected zones: HeatZone[] = [];
 
-  protected readonly zones: HeatZone[] = [
-    {
-      id: 'medina',
-      label: 'Medina',
-      lat: 31.6295,
-      lng: -7.9811,
-      values: {
-        Restaurants: [28, 42, 88, 71, 94, 52],
-        Cafes: [18, 35, 59, 63, 74, 41],
-        Hotels: [16, 27, 48, 57, 62, 36],
-        Attractions: [22, 38, 66, 72, 58, 31],
-      },
-    },
-    {
-      id: 'gueliz',
-      label: 'Gueliz',
-      lat: 31.6347,
-      lng: -8.0097,
-      values: {
-        Restaurants: [20, 39, 72, 68, 86, 47],
-        Cafes: [21, 40, 61, 70, 80, 45],
-        Hotels: [14, 23, 44, 54, 60, 34],
-        Attractions: [17, 29, 51, 58, 49, 27],
-      },
-    },
-    {
-      id: 'hivernage',
-      label: 'Hivernage',
-      lat: 31.6214,
-      lng: -8.0123,
-      values: {
-        Restaurants: [24, 34, 64, 62, 81, 44],
-        Cafes: [15, 29, 50, 57, 68, 38],
-        Hotels: [19, 33, 57, 65, 76, 49],
-        Attractions: [12, 24, 40, 46, 37, 22],
-      },
-    },
-    {
-      id: 'palmeraie',
-      label: 'Palmeraie',
-      lat: 31.6666,
-      lng: -7.9561,
-      values: {
-        Restaurants: [12, 21, 47, 55, 63, 35],
-        Cafes: [10, 18, 36, 44, 57, 31],
-        Hotels: [20, 31, 52, 61, 73, 46],
-        Attractions: [14, 25, 49, 59, 64, 39],
-      },
-    },
-  ];
+  constructor(private readonly adminApiService: AdminApiService) {}
 
   protected get selectedHourIndex(): number {
     return this.hourSlots.indexOf(this.selectedHour);
   }
 
   protected get averageForSelectedHour(): number {
-    const values = this.zones.map((zone) => this.getValue(zone, this.selectedHourIndex));
-    return values.length === 0 ? 0 : Math.round(values.reduce((sum, current) => sum + current, 0) / values.length);
+    if (!this.zones.length) return 0;
+    const vals = this.zones.map(z => this.getValue(z, this.selectedHourIndex));
+    return Math.round(vals.reduce((s, v) => s + v, 0) / vals.length);
   }
 
   protected get peakZoneForSelectedHour(): string {
-    let peakZone = this.zones[0];
-    for (const zone of this.zones) {
-      if (this.getValue(zone, this.selectedHourIndex) > this.getValue(peakZone, this.selectedHourIndex)) {
-        peakZone = zone;
+    if (!this.zones.length) return '—';
+    let peak = this.zones[0];
+    for (const z of this.zones) {
+      if (this.getValue(z, this.selectedHourIndex) > this.getValue(peak, this.selectedHourIndex)) {
+        peak = z;
       }
     }
-    return peakZone.label;
+    return peak.label;
   }
 
-  public async ngAfterViewInit(): Promise<void> {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
+  async ngAfterViewInit(): Promise<void> {
+    if (!isPlatformBrowser(this.platformId)) return;
+    await new Promise<void>(resolve => setTimeout(resolve));
+    await this.loadHeatmapZones();
+    this.cdr.detectChanges();
+    await this.initLeaflet();
+  }
+
+  ngOnDestroy(): void {
+    this.clearLayers();
+    if (this.mapInstance) {
+      this.mapInstance.remove();
+      this.mapInstance = null;
     }
-    await this.initializeGoogleMap();
-  }
-
-  public ngOnDestroy(): void {
-    this.clearMapOverlays();
   }
 
   protected async onFilterChange(): Promise<void> {
-    if (!this.mapInstance) {
-      return;
+    await this.loadHeatmapZones();
+    if (this.mapInstance) {
+      this.renderCircles();
     }
-    this.renderHeatCircles();
   }
 
   protected getValue(zone: HeatZone, hourIndex: number): number {
     if (this.selectedCategory === 'Tous') {
-      const categoryKeys = Object.keys(zone.values) as ZoneCategory[];
-      const total = categoryKeys.reduce((sum, key) => sum + (zone.values[key][hourIndex] ?? 0), 0);
-      return Math.round(total / categoryKeys.length);
+      const keys = Object.keys(zone.values) as ZoneCategory[];
+      const total = keys.reduce((s, k) => s + (zone.values[k][hourIndex] ?? 0), 0);
+      return Math.round(total / keys.length);
     }
-    return zone.values[this.selectedCategory][hourIndex] ?? 0;
+    return zone.values[this.selectedCategory]?.[hourIndex] ?? 0;
   }
 
-  private async initializeGoogleMap(): Promise<void> {
-    const apiKey = (environment as { googleMapsApiKey?: string }).googleMapsApiKey?.trim();
-    if (!apiKey) {
-      this.mapError = 'Google Maps API key manquante. Ajoute-la dans environment.googleMapsApiKey.';
-      return;
-    }
-    if (!this.googleMapContainer?.nativeElement) {
-      this.mapError = 'Conteneur Google Map introuvable.';
+  private async initLeaflet(): Promise<void> {
+    const el = this.mapContainer?.nativeElement;
+    if (!el) {
+      this.mapError = 'Conteneur carte introuvable.';
       return;
     }
 
     try {
-      await this.loadGoogleMapsScript(apiKey);
-      const googleObject = (window as any).google;
-      this.mapInstance = new googleObject.maps.Map(this.googleMapContainer.nativeElement, {
-        center: { lat: 31.6295, lng: -7.9811 },
-        zoom: 12,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: false,
+      const L = await import('leaflet');
+
+      // Fix default marker icons
+      delete (L.Icon.Default.prototype as any)._getIconUrl;
+      L.Icon.Default.mergeOptions({
+        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
       });
-      this.renderHeatCircles();
-    } catch {
-      this.mapError = 'Impossible de charger Google Maps. Verifie la cle API et les autorisations.';
+
+      this.mapInstance = L.map(el, {
+        center: [31.6295, -7.9811],
+        zoom: 12,
+        zoomControl: true,
+      });
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
+      }).addTo(this.mapInstance);
+
+      if (this.zones.length > 0) {
+        this.renderCircles();
+      }
+    } catch (e) {
+      this.mapError = 'Impossible de charger la carte. Vérifiez votre connexion.';
+      this.cdr.detectChanges();
     }
   }
 
-  private loadGoogleMapsScript(apiKey: string): Promise<void> {
-    const googleObject = (window as any).google;
-    if (googleObject?.maps) {
-      return Promise.resolve();
+  private async loadHeatmapZones(): Promise<void> {
+    this.loading = true;
+    this.dataError = '';
+    try {
+      const cat = this.selectedCategory === 'Tous' ? undefined : this.selectedCategory;
+      const zones = await firstValueFrom(this.adminApiService.getHeatmapZones(cat, this.selectedHour));
+      this.zones = zones.map(z => this.mapZone(z));
+    } catch (err) {
+      this.zones = [];
+      const msg = err instanceof Error ? err.message : 'Impossible de charger les zones.';
+      this.dataError = msg.toLowerCase().includes('session') || msg.toLowerCase().includes('refus')
+        ? 'Accès refusé. Reconnectez-vous avec un compte admin.'
+        : msg;
+    } finally {
+      this.loading = false;
     }
-    if (Heatmap.googleMapsLoader) {
-      return Heatmap.googleMapsLoader;
-    }
-
-    Heatmap.googleMapsLoader = new Promise<void>((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}`;
-      script.async = true;
-      script.defer = true;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error('maps-load-error'));
-      document.head.appendChild(script);
-    });
-
-    return Heatmap.googleMapsLoader;
   }
 
-  private renderHeatCircles(): void {
-    if (!this.mapInstance) {
-      return;
-    }
-
-    const googleObject = (window as any).google;
-    this.clearMapOverlays();
+  private async renderCircles(): Promise<void> {
+    const L = await import('leaflet');
+    this.clearLayers();
 
     for (const zone of this.zones) {
-      const value = this.getValue(zone, this.selectedHourIndex);
-      const color = this.getColorByIntensity(value);
+      const val = this.getValue(zone, this.selectedHourIndex);
+      const color = this.colorByIntensity(val);
 
-      const circle = new googleObject.maps.Circle({
-        strokeColor: color,
-        strokeOpacity: 0.8,
-        strokeWeight: 1.6,
+      const circle = L.circle([zone.lat, zone.lng], {
+        color,
         fillColor: color,
-        fillOpacity: 0.25,
-        map: this.mapInstance,
-        center: { lat: zone.lat, lng: zone.lng },
-        radius: 150 + value * 10,
-      });
-      this.mapCircles.push(circle);
+        fillOpacity: 0.28,
+        weight: 1.5,
+        opacity: 0.75,
+        radius: 200 + val * 12,
+      }).bindTooltip(`<b>${zone.label}</b><br>Intensité: ${val}%`, { direction: 'top' });
 
-      const marker = new googleObject.maps.Marker({
-        map: this.mapInstance,
-        position: { lat: zone.lat, lng: zone.lng },
-        title: `${zone.label}: ${value}%`,
-      });
-      this.mapMarkers.push(marker);
+      circle.addTo(this.mapInstance);
+      this.mapLayers.push(circle);
+    }
+
+    if (this.zones.length > 0) {
+      const bounds = this.zones.map(z => [z.lat, z.lng] as [number, number]);
+      this.mapInstance.fitBounds(bounds, { padding: [40, 40] });
     }
   }
 
-  private clearMapOverlays(): void {
-    for (const circle of this.mapCircles) {
-      circle.setMap(null);
+  private clearLayers(): void {
+    for (const layer of this.mapLayers) {
+      layer.remove();
     }
-    for (const marker of this.mapMarkers) {
-      marker.setMap(null);
-    }
-    this.mapCircles = [];
-    this.mapMarkers = [];
+    this.mapLayers = [];
   }
 
-  private getColorByIntensity(value: number): string {
-    if (value >= 80) {
-      return '#dc2626';
-    }
-    if (value >= 60) {
-      return '#f97316';
-    }
-    if (value >= 40) {
-      return '#eab308';
-    }
-    if (value >= 20) {
-      return '#22c55e';
-    }
+  private mapZone(zone: AdminHeatmapZone): HeatZone {
+    return {
+      id: zone.id,
+      label: zone.label,
+      lat: zone.lat,
+      lng: zone.lng,
+      values: {
+        Restaurants: zone.values['Restaurants'] ?? [0, 0, 0, 0, 0, 0],
+        Cafes: zone.values['Cafes'] ?? [0, 0, 0, 0, 0, 0],
+        Hotels: zone.values['Hotels'] ?? [0, 0, 0, 0, 0, 0],
+        Attractions: zone.values['Attractions'] ?? [0, 0, 0, 0, 0, 0],
+      }
+    };
+  }
+
+  private colorByIntensity(val: number): string {
+    if (val >= 80) return '#dc2626';
+    if (val >= 60) return '#f97316';
+    if (val >= 40) return '#eab308';
+    if (val >= 20) return '#22c55e';
     return '#38bdf8';
   }
 }

@@ -17,15 +17,34 @@
 		</div>
 	</header>
 
+	<!-- Rating distribution -->
+	<div class="rating-dist-card" *ngIf="!loading && reviews.length > 0">
+		<div class="dist-header">
+			<span class="dist-title">Répartition des notes</span>
+			<span class="dist-avg">Moyenne : {{ averageRating }} / 5</span>
+		</div>
+		<div class="dist-row" *ngFor="let d of ratingDistribution">
+			<span class="dist-star">{{ d.star }}★</span>
+			<div class="dist-bar-wrap"><div class="dist-bar" [style.width.%]="d.pct" [class.low]="d.star <= 2"></div></div>
+			<span class="dist-count">{{ d.count }}</span>
+		</div>
+	</div>
+
+	<!-- Tabs -->
+	<div class="tabs">
+		<button class="tab" [class.active]="activeTab === 'all'" (click)="activeTab = 'all'">
+			Tous les avis <span class="tab-badge">{{ totalReviews }}</span>
+		</button>
+		<button class="tab" [class.active]="activeTab === 'negative'" (click)="activeTab = 'negative'">
+			Avis négatifs ≤ 2★
+			<span class="tab-badge danger" *ngIf="negativeCount > 0">{{ negativeCount }}</span>
+		</button>
+	</div>
+
 	<div class="filters-card">
 		<div class="search-field">
-			<span class="icon">search</span>
-			<input
-				type="text"
-				placeholder="Rechercher par nom ou commentaire"
-				[(ngModel)]="searchTerm"
-				aria-label="Rechercher des avis"
-			/>
+			<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px;flex-shrink:0;color:#94a3b8"><circle cx="7" cy="7" r="4"/><path d="M14 14l-3-3"/></svg>
+			<input type="text" placeholder="Rechercher par commentaire, utilisateur ou lieu..." [(ngModel)]="searchTerm" aria-label="Rechercher des avis"/>
 		</div>
 		<label class="rating-filter">
 			Note

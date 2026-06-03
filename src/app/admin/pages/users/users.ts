@@ -39,6 +39,8 @@ export class Users implements OnInit {
   protected roleFilter = 'Tous';
   protected readonly pageSize = 6;
   protected currentPage = 1;
+  protected sortField: keyof UserRecord = 'name';
+  protected sortDir: 'asc' | 'desc' = 'asc';
 
   constructor(private readonly adminApiService: AdminApiService) {}
 
@@ -60,18 +62,37 @@ export class Users implements OnInit {
 
   protected get filteredUsers(): UserRecord[] {
     const term = this.searchTerm.trim().toLowerCase();
-
-    return this.users.filter((user) => {
+    const filtered = this.users.filter((user) => {
       const matchesTerm =
         !term ||
         user.name.toLowerCase().includes(term) ||
         user.username.toLowerCase().includes(term) ||
         user.email.toLowerCase().includes(term);
-        const matchesStatus = this.statusFilter === 'Tous' || user.status === this.statusFilter;
-        const matchesRole = this.roleFilter === 'Tous' || user.role === this.roleFilter;
-
+      const matchesStatus = this.statusFilter === 'Tous' || user.status === this.statusFilter;
+      const matchesRole = this.roleFilter === 'Tous' || user.role === this.roleFilter;
       return matchesTerm && matchesStatus && matchesRole;
     });
+    return [...filtered].sort((a, b) => {
+      const av = String(a[this.sortField] ?? '').toLowerCase();
+      const bv = String(b[this.sortField] ?? '').toLowerCase();
+      return this.sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+  }
+
+  protected sortBy(field: keyof UserRecord): void {
+    if (this.sortField === field) { this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc'; }
+    else { this.sortField = field; this.sortDir = 'asc'; }
+  }
+
+  protected exportCsv(): void {
+    const headers = ['ID', 'Nom', 'Identifiant', 'Email', 'Téléphone', 'Rôle', 'Statut'];
+    const rows = this.filteredUsers.map(u => [u.id, u.name, u.username, u.email, u.phone, u.role, u.status]);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `utilisateurs-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
   }
 
   protected get totalPages(): number {

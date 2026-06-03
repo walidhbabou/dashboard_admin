@@ -1,58 +1,137 @@
 <section class="heatmap-page">
-  <header class="page-header">
+
+  <!-- Header -->
+  <div class="page-header">
     <div>
-      <p class="eyebrow">Zones chaudes</p>
-      <h1>Heatmap intelligente</h1>
-      <p class="subtitle">
-        Analyse heure par heure des zones les plus actives par categorie.
-      </p>
+      <h1 class="page-title">Carte thermique</h1>
+      <p class="page-sub">Analyse géographique des zones actives par catégorie et horaire</p>
     </div>
-  </header>
+  </div>
 
+  <!-- Filters -->
   <div class="filters-card">
-    <label>
-      Categorie
-      <select [(ngModel)]="selectedCategory" (ngModelChange)="onFilterChange()">
-        <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
-      </select>
-    </label>
-
-    <label>
-      Heure
-      <select [(ngModel)]="selectedHour" (ngModelChange)="onFilterChange()">
-        <option *ngFor="let hour of hourSlots" [value]="hour">{{ hour }}</option>
-      </select>
-    </label>
-  </div>
-
-  <div class="stats-grid">
-    <article class="stat-card">
-      <p class="label">Intensite moyenne</p>
-      <h2>{{ averageForSelectedHour }}%</h2>
-      <p class="hint">{{ selectedHour }} - {{ selectedCategory }}</p>
-    </article>
-    <article class="stat-card">
-      <p class="label">Zone la plus chaude</p>
-      <h2>{{ peakZoneForSelectedHour }}</h2>
-      <p class="hint">Pic observe a {{ selectedHour }}</p>
-    </article>
-  </div>
-
-  <div class="heatmap-card">
-    <div class="heatmap-header">
-      <h2>Google Map - zones chaudes</h2>
-      <p>{{ zones.length }} zones analysees</p>
+    <div class="filter-group">
+      <label class="filter-label">Catégorie</label>
+      <div class="filter-tabs">
+        <button
+          class="filter-tab"
+          *ngFor="let cat of categories"
+          [class.active]="selectedCategory === cat"
+          (click)="selectedCategory = cat; onFilterChange()">
+          {{ cat }}
+        </button>
+      </div>
     </div>
-
-    <p class="map-error" *ngIf="mapError">{{ mapError }}</p>
-    <div class="google-map" #googleMapContainer *ngIf="!mapError"></div>
-
-    <div class="legend">
-      <div class="legend-item"><span class="dot low"></span> Faible</div>
-      <div class="legend-item"><span class="dot mild"></span> Moderee</div>
-      <div class="legend-item"><span class="dot warm"></span> Elevee</div>
-      <div class="legend-item"><span class="dot hot"></span> Forte</div>
-      <div class="legend-item"><span class="dot very-hot"></span> Tres forte</div>
+    <div class="filter-group">
+      <label class="filter-label">Heure d'analyse</label>
+      <div class="filter-tabs">
+        <button
+          class="filter-tab"
+          *ngFor="let h of hourSlots"
+          [class.active]="selectedHour === h"
+          (click)="selectedHour = h; onFilterChange()">
+          {{ h }}
+        </button>
+      </div>
     </div>
   </div>
+
+  <!-- Stat cards -->
+  <div class="stats-row">
+    <div class="mini-stat">
+      <span class="mini-label">Zones analysées</span>
+      <strong class="mini-val">{{ zones.length }}</strong>
+    </div>
+    <div class="mini-stat">
+      <span class="mini-label">Heure active</span>
+      <strong class="mini-val">{{ selectedHour }}</strong>
+    </div>
+    <div class="mini-stat">
+      <span class="mini-label">Intensité moyenne</span>
+      <strong class="mini-val">{{ averageForSelectedHour }}%</strong>
+    </div>
+    <div class="mini-stat">
+      <span class="mini-label">Zone la plus chaude</span>
+      <strong class="mini-val peak">{{ peakZoneForSelectedHour }}</strong>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="alert-error" *ngIf="dataError">{{ dataError }}</div>
+
+  <!-- Map Card -->
+  <div class="map-card">
+    <div class="map-card-header">
+      <h2>Carte — OpenStreetMap (gratuit)</h2>
+      <p>{{ zones.length }} zones • {{ selectedCategory }} • {{ selectedHour }}</p>
+    </div>
+
+    <div class="map-loading" *ngIf="loading">
+      <div class="loader-ring"></div>
+      <span>Chargement des zones depuis la base de données...</span>
+    </div>
+
+    <div class="alert-error inner-error" *ngIf="mapError">{{ mapError }}</div>
+
+    <div class="map-container" #mapContainer [class.hidden]="!!mapError || loading"></div>
+
+    <!-- Legend -->
+    <div class="map-legend">
+      <div class="legend-item"><span class="dot" style="background:#38bdf8"></span>Faible</div>
+      <div class="legend-item"><span class="dot" style="background:#22c55e"></span>Modérée</div>
+      <div class="legend-item"><span class="dot" style="background:#eab308"></span>Élevée</div>
+      <div class="legend-item"><span class="dot" style="background:#f97316"></span>Forte</div>
+      <div class="legend-item"><span class="dot" style="background:#dc2626"></span>Très forte</div>
+    </div>
+
+    <p class="empty-state" *ngIf="!loading && !dataError && zones.length === 0">
+      Aucune donnée pour ce filtre.
+    </p>
+  </div>
+
+  <!-- Zones Table -->
+  <div class="table-card" *ngIf="!loading && zones.length > 0">
+    <div class="table-card-header">
+      <h2>Détail des zones</h2>
+      <span class="badge">{{ zones.length }} zones</span>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Zone</th>
+            <th>Latitude</th>
+            <th>Longitude</th>
+            <th>Intensité ({{ selectedHour }})</th>
+            <th>Niveau</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let zone of zones">
+            <td class="fw">{{ zone.label }}</td>
+            <td class="muted">{{ zone.lat | number:'1.4-4' }}</td>
+            <td class="muted">{{ zone.lng | number:'1.4-4' }}</td>
+            <td>
+              <div class="intensity-bar">
+                <div class="intensity-fill"
+                  [style.width.%]="getValue(zone, selectedHourIndex)"
+                  [style.background]="getValue(zone, selectedHourIndex) >= 80 ? '#dc2626' : getValue(zone, selectedHourIndex) >= 60 ? '#f97316' : getValue(zone, selectedHourIndex) >= 40 ? '#eab308' : getValue(zone, selectedHourIndex) >= 20 ? '#22c55e' : '#38bdf8'">
+                </div>
+              </div>
+              {{ getValue(zone, selectedHourIndex) }}%
+            </td>
+            <td>
+              <span class="intensity-badge"
+                [class.hot]="getValue(zone, selectedHourIndex) >= 60"
+                [class.warm]="getValue(zone, selectedHourIndex) >= 30 && getValue(zone, selectedHourIndex) < 60"
+                [class.cool]="getValue(zone, selectedHourIndex) < 30">
+                {{ getValue(zone, selectedHourIndex) >= 60 ? 'Forte' : getValue(zone, selectedHourIndex) >= 30 ? 'Modérée' : 'Faible' }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
 </section>

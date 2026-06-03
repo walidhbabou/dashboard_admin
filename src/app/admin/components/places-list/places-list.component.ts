@@ -188,7 +188,7 @@ export class PlacesListComponent implements OnInit {
   }
 
   extractCities(): void {
-    const citySet = new Set(this.places.map(p => p.city).filter(c => c));
+    const citySet = new Set(this.places.map(p => p.city).filter((c): c is string => !!c));
     this.cities = Array.from(citySet);
   }
 

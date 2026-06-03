@@ -1,0 +1,95 @@
+<section class="history-page">
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Analyse</p>
+      <h1 class="page-title">Historique des activités</h1>
+      <p class="subtitle">{{ records.length }} action{{ records.length !== 1 ? 's' : '' }} enregistrée{{ records.length !== 1 ? 's' : '' }}</p>
+    </div>
+    <button class="ghost-btn" type="button" (click)="load()" [disabled]="loading">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px"><path d="M13.5 8A5.5 5.5 0 112.5 8"/><path d="M2.5 4.5V8h3.5"/></svg>
+      Actualiser
+    </button>
+  </header>
+
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="search-field">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px;flex-shrink:0;color:#94a3b8"><circle cx="7" cy="7" r="4"/><path d="M14 14l-3-3"/></svg>
+      <input type="text" placeholder="Rechercher par utilisateur, lieu ou action..." [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()"/>
+    </div>
+    <label>
+      Action
+      <select [(ngModel)]="actionFilter" (ngModelChange)="onFilterChange()">
+        <option value="">Toutes</option>
+        <option *ngFor="let a of actions" [value]="a">{{ actionLabel(a) }}</option>
+      </select>
+    </label>
+    <span class="count-badge">{{ filtered.length }} résultat{{ filtered.length !== 1 ? 's' : '' }}</span>
+  </div>
+
+  <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <!-- Skeleton -->
+  <div class="table-card" *ngIf="loading">
+    <div class="row-skeleton" *ngFor="let _ of [1,2,3,4,5,6,7,8]"></div>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-state" *ngIf="!loading && filtered.length === 0">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:40px;height:40px;color:#cbd5e1"><path d="M24 6v12M24 30v12M6 24h12M30 24h12"/></svg>
+    <p>Aucune activité ne correspond aux filtres.</p>
+  </div>
+
+  <!-- Table -->
+  <div class="table-card" *ngIf="!loading && paged.length > 0">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Utilisateur</th>
+          <th>Lieu</th>
+          <th>Action</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of paged; trackBy: trackById">
+          <td class="id-cell">{{ r.id }}</td>
+          <td>
+            <span class="user-badge">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="width:12px;height:12px"><circle cx="8" cy="6" r="3"/><path d="M2 15c0-3.3 2.7-5 6-5s6 1.7 6 5"/></svg>
+              #{{ r.userId }}
+            </span>
+          </td>
+          <td>
+            <span class="place-badge">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="width:12px;height:12px"><path d="M8 1C5.8 1 4 2.8 4 5c0 3.5 4 9 4 9s4-5.5 4-9c0-2.2-1.8-4-4-4z"/><circle cx="8" cy="5" r="1.5"/></svg>
+              #{{ r.placeId }}
+            </span>
+          </td>
+          <td>
+            <span class="action-tag" [class]="actionTone(r.action)">{{ actionLabel(r.action) }}</span>
+          </td>
+          <td class="date-cell">{{ formatDate(r.visitedAt) }}</td>
+          <td>
+            <button class="action-btn delete-btn" type="button" (click)="deleteRecord(r)" [disabled]="deletingId === r.id" title="Supprimer">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4h10M6 4V2h4v2M5 4l1 9h4l1-9"/></svg>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <nav class="pagination" *ngIf="totalPages > 1">
+    <button class="pag-btn" [disabled]="currentPage === 1" (click)="goToPage(1)">«</button>
+    <button class="pag-btn" [disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)">‹</button>
+    <button class="pag-btn" *ngFor="let p of pages" [class.active]="p === currentPage" (click)="goToPage(p)">{{ p }}</button>
+    <button class="pag-btn" [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">›</button>
+    <button class="pag-btn" [disabled]="currentPage === totalPages" (click)="goToPage(totalPages)">»</button>
+  </nav>
+
+</section>

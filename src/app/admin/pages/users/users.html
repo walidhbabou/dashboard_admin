@@ -1,127 +1,153 @@
 <section class="users-page">
-	<header class="page-header">
-		<div>
-			<p class="eyebrow">Administration</p>
-			<h1>Utilisateurs</h1>
-			<p class="subtitle">Gérez les accès de votre plateforme touristique avec clarté et confiance.</p>
-		</div>
-		<button class="primary-btn" type="button" (click)="openInviteDialog()" [disabled]="inviteLoading">
-			{{ inviteLoading ? 'Invitation...' : 'Inviter un utilisateur' }}
-		</button>
-	</header>
 
-	<div class="filters-card">
-		<div class="search-field">
-			<span class="icon">search</span>
-			<input
-				type="text"
-				placeholder="Rechercher par nom ou e-mail"
-				[(ngModel)]="searchTerm"
-				(ngModelChange)="onFiltersChange()"
-				aria-label="Rechercher des utilisateurs"
-			/>
-		</div>
-		<div class="select-group">
-			<label>
-				Statut
-				<select [(ngModel)]="statusFilter" (ngModelChange)="onFiltersChange()">
-					<option value="Tous">Tous</option>
-					<option value="Actif">Actif</option>
-					<option value="Inactif">Inactif</option>
-				</select>
-			</label>
-			<label>
-				Rôle
-				<select [(ngModel)]="roleFilter" (ngModelChange)="onFiltersChange()">
-					<option value="Tous">Tous</option>
-					<option *ngFor="let role of availableRoles" [value]="role">
-						{{ role }}
-					</option>
-				</select>
-			</label>
-		</div>
-	</div>
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1 class="page-title">Utilisateurs</h1>
+      <p class="subtitle">Gérez les accès de votre plateforme touristique.</p>
+    </div>
+    <div class="header-actions">
+      <button class="ghost-btn" type="button" (click)="exportCsv()" title="Exporter CSV">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:13px;height:13px"><path d="M8 2v8M5 7l3 3 3-3M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/></svg>
+        Export CSV
+      </button>
+      <button class="primary-btn" type="button" (click)="openInviteDialog()" [disabled]="inviteLoading">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px"><path d="M8 2v12M2 8h12"/></svg>
+        {{ inviteLoading ? 'Invitation...' : 'Inviter un utilisateur' }}
+      </button>
+    </div>
+  </header>
 
-	<p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="search-field">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px;flex-shrink:0;color:#94a3b8"><circle cx="7" cy="7" r="4"/><path d="M14 14l-3-3"/></svg>
+      <input type="text" placeholder="Rechercher par nom, identifiant ou e-mail..." [(ngModel)]="searchTerm" (ngModelChange)="onFiltersChange()"/>
+    </div>
+    <div class="select-group">
+      <label>
+        Statut
+        <select [(ngModel)]="statusFilter" (ngModelChange)="onFiltersChange()">
+          <option value="Tous">Tous</option>
+          <option value="Actif">Actif</option>
+          <option value="Inactif">Inactif</option>
+        </select>
+      </label>
+      <label>
+        Rôle
+        <select [(ngModel)]="roleFilter" (ngModelChange)="onFiltersChange()">
+          <option value="Tous">Tous</option>
+          <option *ngFor="let role of availableRoles" [value]="role">{{ role }}</option>
+        </select>
+      </label>
+    </div>
+  </div>
 
-	<div class="table-card">
-		<div class="table-header">
-			<div>
-				<h2>Membres de l'équipe</h2>
-				<p>{{ filteredUsers.length }} utilisateurs au total</p>
-			</div>
-			<button class="ghost-btn" type="button">Exporter</button>
-		</div>
+  <!-- Error -->
+  <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
 
-		<div class="table-wrapper">
-			<table>
-				<thead>
-					<tr>
-						<th>Nom</th>
-						<th>Identifiant</th>
-						<th>E-mail</th>
-						<th>Rôle</th>
-						<th>Statut</th>
-						<th>Téléphone</th>
-						<th>Actions</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr *ngIf="loading">
-						<td class="table-state" colspan="7">Chargement des utilisateurs depuis le backend...</td>
-					</tr>
-					<tr *ngIf="!loading && pagedUsers.length === 0">
-						<td class="table-state" colspan="7">Aucun utilisateur ne correspond à vos filtres.</td>
-					</tr>
-					<tr *ngFor="let user of pagedUsers; trackBy: trackById">
-						<td>
-							<div class="name-cell">
-								<span class="avatar">{{ user.name.charAt(0) }}</span>
-								<span>
-									{{ user.name }}
-									<small>{{ user.username }}</small>
-								</span>
-							</div>
-						</td>
-						<td class="muted">{{ user.username }}</td>
-						<td class="muted">{{ user.email }}</td>
-						<td>
-							<span class="role-chip">{{ user.role }}</span>
-						</td>
-						<td>
-							<span class="status-badge" [class.inactive]="user.status === 'Inactif'">
-								{{ user.status }}
-							</span>
-						</td>
-						<td class="muted">{{ user.phone }}</td>
-						<td>
-							<div class="actions">
-								<button class="link-btn" type="button" (click)="viewUser(user)">Voir</button>
-								<button
-									class="link-btn"
-									type="button"
-									(click)="toggleStatus(user)"
-									[disabled]="actionUserId === user.id"
-								>
-									{{ user.status === 'Actif' ? 'Désactiver' : 'Activer' }}
-								</button>
-							</div>
-						</td>
-					</tr>
-				</tbody>
-			</table>
-		</div>
+  <!-- Table -->
+  <div class="table-card">
+    <div class="table-header">
+      <div>
+        <h2>Membres</h2>
+        <p>{{ filteredUsers.length }} utilisateur{{ filteredUsers.length !== 1 ? 's' : '' }}</p>
+      </div>
+      <button class="ghost-btn" type="button" (click)="loadUsers()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:13px;height:13px"><path d="M13.5 8A5.5 5.5 0 112.5 8"/><path d="M2.5 4.5V8h3.5"/></svg>
+        Actualiser
+      </button>
+    </div>
 
-		<div class="pagination">
-			<span>Page {{ currentPage }} sur {{ totalPages }}</span>
-			<div class="page-controls">
-				<button class="ghost-btn" type="button" (click)="goToPage(currentPage - 1)">
-					Précédent
-				</button>
-				<button class="ghost-btn" type="button" (click)="goToPage(currentPage + 1)">
-					Suivant
-				</button>
-			</div>
-		</div>
-	</div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" (click)="sortBy('name')">
+              Utilisateur
+              <span class="sort-icon" [class.active]="sortField==='name'">{{ sortField==='name' ? (sortDir==='asc' ? '↑' : '↓') : '↕' }}</span>
+            </th>
+            <th class="sortable" (click)="sortBy('email')">
+              E-mail
+              <span class="sort-icon" [class.active]="sortField==='email'">{{ sortField==='email' ? (sortDir==='asc' ? '↑' : '↓') : '↕' }}</span>
+            </th>
+            <th class="sortable" (click)="sortBy('role')">
+              Rôle
+              <span class="sort-icon" [class.active]="sortField==='role'">{{ sortField==='role' ? (sortDir==='asc' ? '↑' : '↓') : '↕' }}</span>
+            </th>
+            <th class="sortable" (click)="sortBy('status')">
+              Statut
+              <span class="sort-icon" [class.active]="sortField==='status'">{{ sortField==='status' ? (sortDir==='asc' ? '↑' : '↓') : '↕' }}</span>
+            </th>
+            <th>Téléphone</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loading">
+            <td class="table-state" colspan="6">
+              <div style="display:flex;align-items:center;justify-content:center;gap:10px">
+                <div class="spinner"></div>
+                Chargement des utilisateurs...
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="!loading && pagedUsers.length === 0">
+            <td class="table-state" colspan="6">Aucun utilisateur ne correspond à vos filtres.</td>
+          </tr>
+          <tr *ngFor="let user of pagedUsers; trackBy: trackById">
+            <td>
+              <div class="name-cell">
+                <span class="avatar">{{ user.name.charAt(0) }}</span>
+                <span>
+                  {{ user.name }}
+                  <small>{{ user.username }}</small>
+                </span>
+              </div>
+            </td>
+            <td class="muted">{{ user.email }}</td>
+            <td>
+              <span class="role-chip" [class.admin]="user.role === 'Administrateur'" [class.user]="user.role === 'Utilisateur'">
+                {{ user.role }}
+              </span>
+            </td>
+            <td>
+              <span class="status-badge" [class.inactive]="user.status === 'Inactif'">
+                <span class="status-dot"></span>
+                {{ user.status }}
+              </span>
+            </td>
+            <td class="muted">{{ user.phone }}</td>
+            <td>
+              <div class="actions">
+                <button class="link-btn" type="button" (click)="viewUser(user)">Voir</button>
+                <button
+                  class="link-btn"
+                  [class.danger]="user.status === 'Actif'"
+                  type="button"
+                  (click)="toggleStatus(user)"
+                  [disabled]="actionUserId === user.id">
+                  {{ user.status === 'Actif' ? 'Désactiver' : 'Activer' }}
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <span>Page {{ currentPage }} / {{ totalPages }}</span>
+      <div class="page-controls">
+        <button class="ghost-btn" type="button" (click)="goToPage(currentPage - 1)" [disabled]="currentPage <= 1">← Précédent</button>
+        <button class="ghost-btn" type="button" (click)="goToPage(currentPage + 1)" [disabled]="currentPage >= totalPages">Suivant →</button>
+      </div>
+    </div>
+  </div>
+
 </section>
+
+<style>
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { width:18px;height:18px;border:2px solid #e2e8f0;border-top-color:#2563eb;border-radius:50%;animation:spin 0.7s linear infinite; }
+</style>

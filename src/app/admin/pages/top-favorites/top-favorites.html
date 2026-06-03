@@ -1,0 +1,111 @@
+<section class="top-fav-page">
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Analyse</p>
+      <h1 class="page-title">Top Favoris</h1>
+      <p class="subtitle">{{ totalFavorites }} ajout{{ totalFavorites !== 1 ? 's' : '' }} aux favoris au total</p>
+    </div>
+    <button class="ghost-btn" type="button" (click)="load()" [disabled]="loading">Actualiser</button>
+  </header>
+
+  <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <!-- Skeleton -->
+  <div class="skeleton-wrap" *ngIf="loading">
+    <div class="podium-skeleton"></div>
+    <div class="list-skeleton" *ngFor="let _ of [1,2,3,4,5]"></div>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-state" *ngIf="!loading && ranking.length === 0">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:40px;height:40px;color:#cbd5e1"><path d="M24 4l5.9 12 13.1 1.9-9.5 9.3 2.2 13.1L24 34.5 12.3 40.3l2.2-13.1L5 17.9l13.1-1.9L24 4z"/></svg>
+    <p>Aucun favori enregistré pour l'instant.</p>
+  </div>
+
+  <ng-container *ngIf="!loading && ranking.length > 0">
+
+    <!-- Podium top 3 -->
+    <div class="podium-section" *ngIf="podium.length > 0">
+      <h2 class="section-title">Podium</h2>
+      <div class="podium">
+        <ng-container *ngFor="let r of podium; trackBy: trackByRank">
+          <div class="podium-item" [class.first]="r.rank === 1">
+            <div class="podium-photo" [style.backgroundImage]="r.photoUrl ? 'url(' + r.photoUrl + ')' : 'none'">
+              <span *ngIf="!r.photoUrl" class="no-photo-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:24px;height:24px"><path d="M12 2C8.7 2 6 4.7 6 8c0 4.5 6 12 6 12s6-7.5 6-12c0-3.3-2.7-6-6-6z"/><circle cx="12" cy="8" r="2"/></svg>
+              </span>
+            </div>
+            <div class="podium-base" [style.height]="podiumHeight(r.rank)" [style.background]="podiumColor(r.rank)">
+              <span class="rank-medal">{{ medalIcon(r.rank) }}</span>
+            </div>
+            <div class="podium-info">
+              <strong>{{ r.name }}</strong>
+              <span>{{ r.count }} ajout{{ r.count !== 1 ? 's' : '' }}</span>
+              <span class="podium-city">{{ r.city }}</span>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- Full ranking table -->
+    <div class="table-card">
+      <div class="table-head-row">
+        <h2>Classement complet</h2>
+        <span class="count-badge">{{ ranking.length }} lieux</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Rang</th>
+            <th>Lieu</th>
+            <th>Ville</th>
+            <th>Catégorie</th>
+            <th>Note</th>
+            <th>Favoris</th>
+            <th>Part</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of ranking; trackBy: trackByRank">
+            <td>
+              <span class="rank-badge" [class.gold]="r.rank===1" [class.silver]="r.rank===2" [class.bronze]="r.rank===3">
+                {{ r.rank <= 3 ? medalIcon(r.rank) : '#' + r.rank }}
+              </span>
+            </td>
+            <td>
+              <div class="place-cell">
+                <div class="place-thumb" [style.backgroundImage]="r.photoUrl ? 'url(' + r.photoUrl + ')' : 'none'"></div>
+                <div>
+                  <strong>{{ r.name }}</strong>
+                  <span class="place-id">#{{ r.placeId }}</span>
+                </div>
+              </div>
+            </td>
+            <td class="muted">{{ r.city }}</td>
+            <td>
+              <span class="cat-tag" *ngIf="r.category !== '—'">{{ r.category }}</span>
+              <span class="muted" *ngIf="r.category === '—'">—</span>
+            </td>
+            <td>
+              <div class="stars-inline" *ngIf="r.rating">
+                <span class="star" *ngFor="let f of starsArray(r.rating)" [class.filled]="f">★</span>
+                <span class="muted">{{ r.rating.toFixed(1) }}</span>
+              </div>
+              <span class="muted" *ngIf="!r.rating">—</span>
+            </td>
+            <td><strong class="count-val">{{ r.count }}</strong></td>
+            <td>
+              <div class="share-bar">
+                <div class="share-fill" [style.width.%]="r.share"></div>
+              </div>
+              <span class="share-pct">{{ r.share }}%</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+
+</section>

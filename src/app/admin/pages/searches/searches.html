@@ -1,23 +1,83 @@
 <section class="searches-page">
+
 	<header class="page-header">
-		<div>
+		<div class="header-text">
 			<p class="eyebrow">Analytique</p>
 			<h1>Analyse des recherches</h1>
 			<p class="subtitle">Suivez ce que les voyageurs recherchent sur la plateforme.</p>
 		</div>
-		<button class="primary-btn" type="button">Télécharger le rapport</button>
+		<button class="primary-btn" type="button">
+			<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+				<path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z"/>
+				<path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/>
+			</svg>
+			Télécharger le rapport
+		</button>
 	</header>
 
-	<p class="status-message" *ngIf="loading">Chargement des recherches...</p>
-	<p class="status-message error" *ngIf="errorMessage">{{ errorMessage }}</p>
+	<div class="status-banner loading-banner" *ngIf="loading">
+		<span class="spinner"></span>
+		Chargement des recherches…
+	</div>
+	<div class="status-banner error-banner" *ngIf="errorMessage">
+		<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+			<path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/>
+		</svg>
+		{{ errorMessage }}
+	</div>
+
+	<div class="kpi-grid">
+		<div class="kpi-card">
+			<div class="kpi-icon kpi-icon--blue">
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+					<path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd"/>
+				</svg>
+			</div>
+			<div class="kpi-body">
+				<p class="kpi-label">Volume total</p>
+				<strong class="kpi-value">{{ totalSearches | number }}</strong>
+				<p class="kpi-sub">recherches enregistrées</p>
+			</div>
+		</div>
+		<div class="kpi-card">
+			<div class="kpi-icon kpi-icon--violet">
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+					<path fill-rule="evenodd" d="M4.5 2A1.5 1.5 0 0 0 3 3.5v13A1.5 1.5 0 0 0 4.5 18h11a1.5 1.5 0 0 0 1.5-1.5V7.621a1.5 1.5 0 0 0-.44-1.06l-4.12-4.122A1.5 1.5 0 0 0 11.378 2H4.5Zm2.25 8.5a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Zm0 3a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Zm0-6a.75.75 0 0 0 0 1.5h3a.75.75 0 0 0 0-1.5h-3Z" clip-rule="evenodd"/>
+				</svg>
+			</div>
+			<div class="kpi-body">
+				<p class="kpi-label">Mots-clés actifs</p>
+				<strong class="kpi-value">{{ activeKeywords | number }}</strong>
+				<p class="kpi-sub">termes suivis</p>
+			</div>
+		</div>
+		<div class="kpi-card">
+			<div class="kpi-icon kpi-icon--teal">
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+					<path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 0 0 0-1.5h-3.25V5Z" clip-rule="evenodd"/>
+				</svg>
+			</div>
+			<div class="kpi-body">
+				<p class="kpi-label">Dernier signal</p>
+				<strong class="kpi-value kpi-value--sm">{{ latestSearchDate }}</strong>
+				<p class="kpi-sub">dernière activité</p>
+			</div>
+		</div>
+	</div>
 
 	<div class="top-searches">
-		<article class="highlight-card" *ngFor="let item of topSearches; trackBy: trackById">
-			<p class="label">Mot-clé principal</p>
-			<h3>{{ item.keyword }}</h3>
-			<div class="metric">
-				<span class="value">{{ item.count | number }}</span>
-				<span class="chip">Recherches</span>
+		<article class="highlight-card" *ngFor="let item of topSearches; let i = index; trackBy: trackById"
+			[class.highlight-card--gold]="i === 0"
+			[class.highlight-card--silver]="i === 1"
+			[class.highlight-card--bronze]="i === 2">
+			<div class="highlight-rank">#{{ i + 1 }}</div>
+			<div class="highlight-content">
+				<p class="highlight-label">Mot-clé populaire</p>
+				<h3 class="highlight-keyword">{{ item.keyword }}</h3>
+				<div class="highlight-metric">
+					<span class="highlight-count">{{ item.count | number }}</span>
+					<span class="highlight-chip">recherches</span>
+				</div>
 			</div>
 			<div class="mini-trend" aria-hidden="true">
 				<span *ngFor="let point of item.trend" [style.height.px]="point / 3"></span>
@@ -29,56 +89,113 @@
 		<div class="chart-header">
 			<div>
 				<h2>Tendances de recherche</h2>
-				<p>Volume mensuel de recherche sur les destinations les plus consultées.</p>
+				<p>Volume agrégé des recherches sur les dernières périodes.</p>
 			</div>
-			<button class="ghost-btn" type="button">6 derniers mois</button>
+			<div class="chart-kpis">
+				<div class="chart-kpi">
+					<span>Pic série</span>
+					<strong>{{ chartMax | number }}</strong>
+				</div>
+				<div class="chart-kpi">
+					<span>Total</span>
+					<strong>{{ totalSearches | number }}</strong>
+				</div>
+				<div class="chart-kpi">
+					<span>Mots-clés</span>
+					<strong>{{ activeKeywords | number }}</strong>
+				</div>
+			</div>
 		</div>
-		<div class="chart-placeholder">
-			<div class="chart-grid"></div>
-			<p>Emplacement du graphique</p>
+		<div class="chart-area-wrap">
+			<div class="chart-grid-bg"></div>
+			<div class="chart-bars" *ngIf="chartSeries.length > 0; else noChartData">
+				<div class="chart-col" *ngFor="let point of chartSeries; let i = index">
+					<span class="chart-bar" [style.height.%]="(point / chartMax) * 100"></span>
+					<span class="chart-label">{{ chartLabels[i] }}</span>
+				</div>
+			</div>
+			<ng-template #noChartData>
+				<div class="chart-empty">
+					<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+						<path d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c0 1.035.84 1.875 1.875 1.875h.75c1.035 0 1.875-.84 1.875-1.875V4.125c0-1.036-.84-1.875-1.875-1.875h-.75ZM9.75 8.625c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v11.25c0 1.035-.84 1.875-1.875 1.875h-.75a1.875 1.875 0 0 1-1.875-1.875V8.625ZM3 13.125c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v6.75c0 1.035-.84 1.875-1.875 1.875h-.75A1.875 1.875 0 0 1 3 19.875v-6.75Z"/>
+					</svg>
+					<p>Aucune tendance disponible</p>
+				</div>
+			</ng-template>
 		</div>
 	</div>
 
-	<div class="controls-card">
-		<div class="search-field">
-			<span class="icon">search</span>
+	<div class="controls-row">
+		<label class="search-field">
+			<svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+				<path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd"/>
+			</svg>
 			<input
 				type="text"
-				placeholder="Rechercher des mots-clés"
+				placeholder="Rechercher un mot-clé…"
 				[(ngModel)]="searchTerm"
 				aria-label="Rechercher un mot-clé"
 			/>
-		</div>
-		<button class="ghost-btn" type="button" (click)="toggleSort()">
-			Trier par popularité : {{ sortDirection === 'desc' ? 'Du plus élevé au plus faible' : 'Du plus faible au plus élevé' }}
+		</label>
+		<button class="sort-btn" type="button" (click)="toggleSort()">
+			<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+				<path fill-rule="evenodd" d="M2.24 6.8a.75.75 0 0 0 1.06-.04l1.95-2.1v8.59a.75.75 0 0 0 1.5 0V4.66l1.95 2.1a.75.75 0 1 0 1.1-1.02L7.25 3.23a.75.75 0 0 0-1.1 0L3.7 5.74a.75.75 0 0 0 .04 1.06Zm9.57 8.4a.75.75 0 0 0-1.1 0l-2.55 2.75a.75.75 0 0 0 1.1 1.02l1.95-2.1v8.59a.75.75 0 0 0 1.5 0v-8.59l1.95 2.1a.75.75 0 1 0 1.1-1.02l-2.95-3.17Z" clip-rule="evenodd"/>
+			</svg>
+			{{ sortDirection === 'desc' ? 'Plus élevé d\'abord' : 'Plus faible d\'abord' }}
 		</button>
 	</div>
 
 	<div class="table-card">
-		<div class="table-header">
-			<h2>Activité de recherche</h2>
-			<p>{{ filteredSearches.length }} mots-clés suivis</p>
+		<div class="table-head-row">
+			<div>
+				<h2>Activité de recherche</h2>
+				<p>{{ filteredSearches.length }} mots-clés suivis</p>
+			</div>
 		</div>
-		<div class="table-wrapper">
+		<div class="table-wrap">
 			<table>
 				<thead>
 					<tr>
 						<th>Mot-clé</th>
 						<th>Recherches</th>
+						<th>Tendance</th>
 						<th>Dernière recherche</th>
 					</tr>
 				</thead>
 				<tbody>
 					<tr *ngFor="let item of filteredSearches; trackBy: trackById">
-						<td class="keyword">
-							<span>{{ item.keyword }}</span>
-							<span class="badge" *ngIf="topSearches[0]?.id === item.id">Top</span>
+						<td>
+							<div class="keyword-cell">
+								<span class="keyword-text">{{ item.keyword }}</span>
+								<span class="top-badge" *ngIf="topSearches[0]?.id === item.id">
+									<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor">
+										<path fill-rule="evenodd" d="M8 1.75a.75.75 0 0 1 .692.462l1.41 3.393 3.664.293a.75.75 0 0 1 .428 1.317l-2.791 2.39.853 3.575a.75.75 0 0 1-1.12.814L7.998 11.82l-3.135 1.974a.75.75 0 0 1-1.12-.814l.852-3.576-2.79-2.389a.75.75 0 0 1 .427-1.317l3.663-.293 1.412-3.393A.75.75 0 0 1 8 1.75Z" clip-rule="evenodd"/>
+									</svg>
+									Top
+								</span>
+							</div>
 						</td>
-						<td class="count">{{ item.count | number }}</td>
-						<td class="date">{{ item.lastSearched }}</td>
+						<td>
+							<div class="count-cell">
+								<span class="count-value">{{ item.count | number }}</span>
+								<div class="count-bar-wrap">
+									<div class="count-bar" [style.width.%]="(item.count / (topSearches[0]?.count || 1)) * 100"></div>
+								</div>
+							</div>
+						</td>
+						<td>
+							<span class="trend-badge" [class]="trendDirection(item.trend)">
+								<span *ngIf="trendDirection(item.trend) === 'up'">↑</span>
+								<span *ngIf="trendDirection(item.trend) === 'down'">↓</span>
+								<span *ngIf="trendDirection(item.trend) === 'flat'">→</span>
+								{{ trendDelta(item.trend) }}
+							</span>
+						</td>
+						<td class="date-cell">{{ item.lastSearched }}</td>
 					</tr>
 				</tbody>
 			</table>
 		</div>
 	</div>
+
 </section>

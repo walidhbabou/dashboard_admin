@@ -2,15 +2,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { AdminApiService, AdminUser, HistoryRecord, ReviewRecord } from '../../admin-api.service';
-
-interface StatCard {
-  id: number;
-  title: string;
-  value: string;
-  delta: string;
-  trend: number[];
-}
+import { AdminApiService, HistoryRecord } from '../../admin-api.service';
 
 interface ChartLegendItem {
   label: string;
@@ -71,6 +63,14 @@ interface DonutChartData {
   legend: ChartLegendItem[];
 }
 
+interface SummaryStat {
+  id: string;
+  title?: string;
+  value: string;
+  delta: string;
+  trend: number[];
+}
+
 @Component({
   selector: 'app-statistics',
   standalone: true,
@@ -81,9 +81,9 @@ interface DonutChartData {
 export class Statistics implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
-  protected stats: StatCard[] = [];
   protected lineChart: LineChartData;
   protected donutChart: DonutChartData;
+  protected stats: SummaryStat[];
   protected loading = false;
   protected exportingPdf = false;
   protected errorMessage = '';
@@ -93,6 +93,7 @@ export class Statistics implements OnInit {
   constructor(private readonly adminApiService: AdminApiService) {
     this.lineChart = this.buildPlaceholderLineChart();
     this.donutChart = this.buildPlaceholderDonutChart();
+    this.stats = this.buildPlaceholderSummaryStats();
   }
 
   ngOnInit(): void {
@@ -108,28 +109,74 @@ export class Statistics implements OnInit {
     this.errorMessage = '';
 
     try {
-      const [users, reviews, history] = await Promise.all([
-        firstValueFrom(this.adminApiService.getUsers()),
-        firstValueFrom(this.adminApiService.getReviews()),
-        firstValueFrom(this.adminApiService.getHistory()),
-      ]);
-
-      this.stats = this.buildStats(users, reviews, history);
+      const history = await firstValueFrom(this.adminApiService.getHistory());
       this.lineChart = this.buildLineChart(history);
       this.donutChart = this.buildDonutChart(history);
+      this.stats = this.buildSummaryStats(history);
     } catch (error) {
         this.errorMessage = error instanceof Error ? error.message : 'Impossible de charger les statistiques.';
-      this.stats = [];
       this.lineChart = this.buildPlaceholderLineChart();
       this.donutChart = this.buildPlaceholderDonutChart();
+      this.stats = this.buildPlaceholderSummaryStats();
     } finally {
       this.loading = false;
       this.changeDetectorRef.detectChanges();
     }
   }
 
-  protected trackById(_: number, item: StatCard): number {
-    return item.id;
+  protected trackById(_index: number, stat: SummaryStat): string {
+    return stat.id;
+  }
+
+  private buildSummaryStats(history: HistoryRecord[]): SummaryStat[] {
+    const parsedHistory = this.parseHistory(history);
+
+    if (parsedHistory.length === 0) {
+      return this.buildPlaceholderSummaryStats();
+    }
+
+    const { counts } = this.buildWeeklyBuckets(parsedHistory, 4);
+    const currentWeekCount = counts[counts.length - 1] ?? 0;
+    const previousWeekCount = counts[counts.length - 2] ?? 0;
+    const totalEvents = parsedHistory.length;
+    const uniqueUsers = new Set(parsedHistory.map((record) => record.userId)).size;
+    const uniqueActions = new Set(parsedHistory.map((record) => this.formatActionLabel(record.action))).size;
+    const weeklyAverage = counts.reduce((sum, value) => sum + value, 0) / Math.max(counts.length, 1);
+
+    return [
+      {
+        id: 'total-events',
+        title: 'Actions totales',
+        value: this.formatNumber(totalEvents),
+        delta: `${this.formatNumber(currentWeekCount)} cette semaine`,
+        trend: counts,
+      },
+      {
+        id: 'weekly-trend',
+        title: 'Variation hebdomadaire',
+        value: `${currentWeekCount - previousWeekCount >= 0 ? '+' : ''}${this.formatNumber(currentWeekCount - previousWeekCount)}`,
+        delta: `${this.formatNumber(previousWeekCount)} semaine précédente`,
+        trend: counts.map((value, index) => (index === 0 ? value : Math.max(value - counts[index - 1] + 3, 1))),
+      },
+      {
+        id: 'active-users',
+        title: 'Utilisateurs actifs',
+        value: this.formatNumber(uniqueUsers),
+        delta: `${this.formatNumber(uniqueActions)} types d'actions`,
+        trend: counts.map((value) => Math.max(Math.round(value * 0.6), 1)),
+      },
+      {
+        id: 'weekly-average',
+        title: 'Moyenne hebdo',
+        value: `${weeklyAverage.toFixed(1)}`,
+        delta: 'Sur 4 semaines',
+        trend: counts.map((value) => Math.max(Math.round((value + weeklyAverage) / 2), 1)),
+      },
+    ];
+  }
+
+  private buildPlaceholderSummaryStats(): SummaryStat[] {
+    return [];
   }
 
   protected exportStatisticsPdf(): void {
@@ -149,59 +196,6 @@ export class Statistics implements OnInit {
         this.exportingPdf = false;
         this.changeDetectorRef.detectChanges();
       }
-    });
-  }
-
-  private buildStats(users: AdminUser[], reviews: ReviewRecord[], history: HistoryRecord[]): StatCard[] {
-    const totalUsers = users.length;
-    const activeUsers = users.filter((user) => user.enabled).length;
-    const inactiveUsers = Math.max(0, totalUsers - activeUsers);
-    const reviewsCount = reviews.length;
-    const averageRating = reviewsCount > 0 ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviewsCount : 0;
-    const activityEvents = history.length;
-    const activeUserRate = totalUsers > 0 ? Math.round((activeUsers / totalUsers) * 100) : 0;
-    const uniqueActiveUsers = new Set(history.map((entry) => entry.userId)).size;
-
-    return [
-      {
-        id: 1,
-          title: "Taille de l'audience",
-        value: this.formatNumber(totalUsers),
-          delta: `${activeUserRate}% de part active`,
-        trend: this.buildTrend(totalUsers, activeUsers),
-      },
-      {
-        id: 2,
-          title: 'Part active',
-        value: this.formatNumber(activeUsers),
-          delta: `${this.formatNumber(inactiveUsers)} inactifs`,
-        trend: this.buildTrend(activeUsers, totalUsers),
-      },
-      {
-        id: 3,
-          title: 'Rythme des avis',
-        value: this.formatNumber(reviewsCount),
-          delta: `${averageRating.toFixed(1)}/5 en moyenne`,
-        trend: this.buildTrend(reviewsCount, Math.round(averageRating * 10)),
-      },
-      {
-        id: 4,
-          title: 'Densité des événements',
-        value: this.formatNumber(activityEvents),
-          delta: `${this.formatNumber(uniqueActiveUsers)} contributeurs`,
-        trend: this.buildTrend(activityEvents, uniqueActiveUsers),
-      },
-    ];
-  }
-
-  private buildTrend(primaryValue: number, secondaryValue: number): number[] {
-    const safePrimary = Math.max(primaryValue, 1);
-    const safeSecondary = Math.max(secondaryValue, 1);
-    const anchors = [0.42, 0.56, 0.64, 0.78, 0.9, 1];
-
-    return anchors.map((anchor, index) => {
-      const offset = (safeSecondary % (index + 3)) + (index % 2 === 0 ? 1 : 0);
-      return Math.max(4, Math.min(24, Math.round((safePrimary * anchor) / 2) + offset));
     });
   }
 

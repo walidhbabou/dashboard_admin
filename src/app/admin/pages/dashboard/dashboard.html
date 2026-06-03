@@ -1,190 +1,275 @@
 <section class="dashboard">
-	<header class="dash-header">
-		<div class="dash-title">
-			<h1>Tableau de bord</h1>
-		</div>
-		<div class="dash-actions">
-			<button class="date-range" type="button">
-				<span class="date-range__icon">CAL</span>
-				01 Juil. 2024 - 31 Juil. 2024
-				<span class="date-range__chev">v</span>
-			</button>
-			<button class="icon-button" type="button" aria-label="Notifications">
-				<span class="icon-button__glyph">BELL</span>
-				<span class="badge">8</span>
-			</button>
-			<button class="profile" type="button">
-				<span class="profile__avatar">A</span>
-				<span class="profile__meta">
-					<strong>Admin</strong>
-					<span>Administrateur</span>
-				</span>
-				<span class="profile__chev">v</span>
-			</button>
-		</div>
-	</header>
 
-	<div class="dash-subheader">
-		<span class="dash-pill">Vue d'ensemble</span>
-		<button class="dash-refresh" type="button" (click)="loadDashboard()" [disabled]="loading">
-			{{ loading ? 'Mise a jour...' : 'Actualiser' }}
-		</button>
-		<button class="dash-export" type="button" (click)="exportDashboardPdf()" [disabled]="exportingPdf">
-			{{ exportingPdf ? 'Export...' : 'Exporter PDF' }}
-		</button>
-		<span class="dash-updated">Mis a jour {{ lastUpdatedLabel }}</span>
-	</div>
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Tableau de bord</h1>
+      <p class="page-sub">Vue d'ensemble · Plateforme touristique</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" type="button" (click)="toggleAutoRefresh()" [class.active-toggle]="autoRefresh" title="Auto-refresh toutes les 60s">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5"/><path d="M8 5v3l2 1.5"/></svg>
+        {{ autoRefresh ? 'Auto ✓' : 'Auto' }}
+      </button>
+      <button class="btn-secondary" type="button" (click)="loadDashboard()" [disabled]="loading">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M13.5 8A5.5 5.5 0 112.5 8" [class.spin]="loading"/>
+          <path d="M2.5 4.5V8h3.5"/>
+        </svg>
+        {{ loading ? 'Chargement…' : 'Actualiser' }}
+      </button>
+      <button class="btn-primary" type="button" (click)="exportDashboardPdf()" [disabled]="exportingPdf">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M8 2v8M5 7l3 3 3-3M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/>
+        </svg>
+        {{ exportingPdf ? 'Export…' : 'Exporter PDF' }}
+      </button>
+    </div>
+  </div>
 
-	<p class="status-banner" *ngIf="errorMessage">! {{ errorMessage }}</p>
+  <!-- Error -->
+  <div class="alert-error" *ngIf="errorMessage">
+    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 4a.75.75 0 01.75.75v3a.75.75 0 01-1.5 0v-3A.75.75 0 018 5zm0 6.5a1 1 0 110-2 1 1 0 010 2z"/></svg>
+    {{ errorMessage }}
+  </div>
 
-	<section class="summary-grid" aria-label="Cartes de synthese">
-		<article class="summary-card" *ngFor="let card of summaryCards" [ngClass]="card.tone">
-			<div class="summary-card__icon">{{ card.icon }}</div>
-			<div class="summary-card__content">
-				<span class="summary-card__label">{{ card.label }}</span>
-				<strong class="summary-card__value">{{ card.value }}</strong>
-				<span class="summary-card__delta">+ {{ card.delta }}</span>
-			</div>
-		</article>
-	</section>
+  <!-- ── KPI Cards ──────────────────────────────────────────── -->
+  <div class="kpi-row">
+    <ng-container *ngIf="!loading && statCards.length; else loadingCards">
+      <div class="kpi-card" *ngFor="let card of statCards">
+        <div class="kpi-accent" [style.background]="card.color"></div>
+        <div class="kpi-icon" [style.color]="card.color" [style.background]="card.color + '1a'">
+          <svg *ngIf="card.icon === 'users'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/>
+            <path d="M16 3.13a4 4 0 010 7.75"/><path d="M21 21v-2a4 4 0 00-3-3.87"/>
+          </svg>
+          <svg *ngIf="card.icon === 'places'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/>
+          </svg>
+          <svg *ngIf="card.icon === 'reviews'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <svg *ngIf="card.icon === 'searches'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-label">{{ card.label }}</span>
+          <strong class="kpi-value">{{ card.value }}</strong>
+          <span class="kpi-delta" [class.positive]="card.deltaPositive">
+            <svg *ngIf="card.deltaPositive" viewBox="0 0 12 12" fill="currentColor" width="9" height="9"><path d="M6 2l4 5H2z"/></svg>
+            <svg *ngIf="!card.deltaPositive" viewBox="0 0 12 12" fill="currentColor" width="9" height="9"><path d="M6 10L2 5h8z"/></svg>
+            {{ card.delta }}
+          </span>
+        </div>
+      </div>
+    </ng-container>
+    <ng-template #loadingCards>
+      <div class="kpi-card skeleton" *ngFor="let _ of [1,2,3,4]"></div>
+    </ng-template>
+  </div>
 
-	<section class="chart-grid" aria-label="Graphiques">
-		<article class="chart-card">
-			<header class="chart-card__header">
-				<div>
-					<h2>Visit And Sales Statistics</h2>
-					<p>Trafic hebdomadaire et conversion</p>
-				</div>
-				<div class="chart-actions">
-					<button class="chip" type="button">Mensuel v</button>
-				</div>
-			</header>
-			<ul class="chart-legend">
-				<li *ngFor="let series of visitSeries">
-					<span>
-						<i [style.background]="series.color"></i>
-						{{ series.label }}
-					</span>
-				</li>
-			</ul>
-			<div class="bar-chart">
-				<div class="bar-chart__group" *ngFor="let row of visitStats">
-					<div class="bar-chart__bars">
-						<span *ngFor="let value of row.values; let i = index"
-							[style.height.%]="value"
-							[style.background]="visitSeries[i].color"></span>
-					</div>
-					<span class="bar-chart__label">{{ row.month }}</span>
-				</div>
-			</div>
-		</article>
+  <!-- ── Main Grid: Chart + Top Places ─────────────────────── -->
+  <div class="main-grid">
 
-		<article class="chart-card">
-			<header class="chart-card__header">
-				<div>
-					<h2>Traffic Sources</h2>
-					<p>Repartition des canaux</p>
-				</div>
-				<button class="chip" type="button">Voir tout</button>
-			</header>
-			<div class="donut">
-				<div class="donut__ring" [style.background]="trafficGradient">
-					<div class="donut__center">
-						<strong>{{ totalVisits }}</strong>
-						<span>Visites totales</span>
-					</div>
-				</div>
-				<ul class="donut-legend">
-					<li *ngFor="let source of trafficSources">
-						<div>
-							<i [style.background]="source.color"></i>
-							<span>{{ source.label }}</span>
-						</div>
-						<div class="donut-legend__values">
-							<strong>{{ source.value }}%</strong>
-							<span>{{ source.count }}</span>
-						</div>
-					</li>
-				</ul>
-			</div>
-		</article>
-	</section>
+    <!-- Bar Chart — Activité 7 jours -->
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Activité — 7 derniers jours</h2>
+          <p class="panel-sub">Questions, recherches et requêtes AI</p>
+        </div>
+        <div class="legend-pills">
+          <span class="legend-pill" *ngFor="let s of questionSeries">
+            <i [style.background]="s.color"></i>{{ s.label }}
+          </span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <ng-container *ngIf="!questionStatsLoading && !questionStatsError && questionStats.length; else qsHolder">
+          <div class="bar-chart">
+            <div class="bar-group" *ngFor="let row of questionStats">
+              <div class="bars">
+                <span class="bar"
+                  *ngFor="let v of row.values; let i = index"
+                  [style.height.%]="v || 2"
+                  [style.background]="questionSeries[i].color"
+                  [title]="questionSeries[i].label + ' : ' + v + '%'">
+                </span>
+              </div>
+              <span class="bar-label">{{ row.day }}</span>
+            </div>
+          </div>
+        </ng-container>
+        <ng-template #qsHolder>
+          <div class="chart-placeholder">
+            <div class="loader-ring" *ngIf="questionStatsLoading"></div>
+            <p *ngIf="questionStatsError">{{ questionStatsError }}</p>
+            <p *ngIf="!questionStatsLoading && !questionStatsError">Aucune donnée disponible</p>
+          </div>
+        </ng-template>
+      </div>
+    </div>
 
-	<section class="lower-grid" aria-label="Synthese complementaire">
-		<article class="chart-card">
-			<header class="chart-card__header">
-				<div>
-					<h2>Top Recherches</h2>
-					<p>Recherches liees aux favoris</p>
-				</div>
-				<button class="chip" type="button">Voir tout</button>
-			</header>
-			<ul class="top-pages" *ngIf="topSearches.length; else noTopSearches">
-				<li *ngFor="let page of topSearches">
-					<span class="top-pages__path">
-						<i>SR</i>
-						{{ page.label }}
-					</span>
-					<span class="top-pages__views">{{ page.views }}</span>
-					<span class="top-pages__delta">{{ page.delta }}</span>
-				</li>
-			</ul>
-			<ng-template #noTopSearches>
-				<p class="status-banner" *ngIf="topSearchesLoading">Chargement des recherches...</p>
-				<p class="status-banner" *ngIf="!topSearchesLoading && topSearchesError">! {{ topSearchesError }}</p>
-				<p class="status-banner" *ngIf="!topSearchesLoading && !topSearchesError">Aucune recherche disponible.</p>
-			</ng-template>
-		</article>
+    <!-- Top Lieux Populaires -->
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Top lieux populaires</h2>
+          <p class="panel-sub">
+            Les plus ajoutés aux favoris
+            <span class="avg-chip" *ngIf="avgRating > 0">
+              <svg viewBox="0 0 12 12" fill="currentColor" width="10" height="10" style="color:#f59e0b"><polygon points="6 1 7.55 4.13 11 4.63 8.5 7.07 9.1 10.5 6 8.87 2.9 10.5 3.5 7.07 1 4.63 4.45 4.13"/></svg>
+              {{ avgRating | number:'1.1-1' }}/5
+            </span>
+          </p>
+        </div>
+        <a class="btn-link" routerLink="/admin/places">Voir tout →</a>
+      </div>
+      <div class="panel-body">
+        <ng-container *ngIf="!topSearchesLoading && !topSearchesError && topSearches.length; else tsHolder">
+          <ul class="place-top-list">
+            <li class="top-item" *ngFor="let item of topSearches; let i = index">
+              <span class="rank-badge" [class.gold]="i===0" [class.silver]="i===1" [class.bronze]="i===2">{{ i + 1 }}</span>
+              <div class="top-item-info">
+                <span class="top-name">{{ item.label }}</span>
+                <div class="top-bar-wrap">
+                  <div class="top-bar"
+                    [style.width]="(5 - i) * 15 + 25 + '%'"
+                    [style.background]="i === 0 ? '#3b82f6' : i === 1 ? '#8b5cf6' : i === 2 ? '#10b981' : '#f59e0b'">
+                  </div>
+                </div>
+              </div>
+              <span class="top-count">
+                <svg viewBox="0 0 14 14" fill="currentColor" width="11" height="11" style="color:#ef4444"><path d="M7 12.5l-.8-.75C2.3 8.4 0 6.3 0 3.8 0 1.8 1.6.3 3.5.3c1 0 2 .5 2.7 1.3l.8.8.8-.8C8.5.8 9.5.3 10.5.3c1.9 0 3.5 1.5 3.5 3.5 0 2.5-2.3 4.6-6.2 7.95z"/></svg>
+                {{ item.views }}
+              </span>
+            </li>
+          </ul>
+        </ng-container>
+        <ng-template #tsHolder>
+          <div class="chart-placeholder">
+            <div class="loader-ring" *ngIf="topSearchesLoading"></div>
+            <p *ngIf="topSearchesError">{{ topSearchesError }}</p>
+            <p *ngIf="!topSearchesLoading && !topSearchesError">Aucun lieu disponible</p>
+          </div>
+        </ng-template>
+      </div>
+    </div>
 
-		<article class="chart-card">
-			<header class="chart-card__header">
-				<div>
-					<h2>Questions et recherches</h2>
-					<p>Volume sur les 7 derniers jours</p>
-				</div>
-				<button class="chip" type="button">7 jours</button>
-			</header>
-			<ul class="chart-legend">
-				<li *ngFor="let series of questionSeries">
-					<span>
-						<i [style.background]="series.color"></i>
-						{{ series.label }}
-					</span>
-				</li>
-			</ul>
-			<p class="status-banner" *ngIf="questionStatsLoading">Chargement des statistiques...</p>
-			<p class="status-banner" *ngIf="!questionStatsLoading && questionStatsError">! {{ questionStatsError }}</p>
-			<ng-container *ngIf="!questionStatsLoading && !questionStatsError">
-				<div class="bar-chart" *ngIf="questionStats.length; else noQuestionStats">
-					<div class="bar-chart__group" *ngFor="let row of questionStats">
-						<div class="bar-chart__bars">
-							<span *ngFor="let value of row.values; let i = index"
-								[style.height.%]="value"
-								[style.background]="questionSeries[i].color"></span>
-						</div>
-						<span class="bar-chart__label">{{ row.day }}</span>
-					</div>
-				</div>
-				<ng-template #noQuestionStats>
-					<p class="status-banner">Aucune statistique disponible sur cette periode.</p>
-				</ng-template>
-			</ng-container>
-		</article>
+  </div>
 
-		<article class="chart-card">
-			<header class="chart-card__header">
-				<div>
-					<h2>Activite recente</h2>
-					<p>Dernieres actions</p>
-				</div>
-			</header>
-			<ul class="activity">
-				<li *ngFor="let item of activityFeed">
-					<span class="activity__icon">{{ item.icon }}</span>
-					<span class="activity__label">{{ item.label }}</span>
-					<span class="activity__time">{{ item.time }}</span>
-				</li>
-			</ul>
-		</article>
-	</section>
+  <!-- ── Data Table ─────────────────────────────────────────── -->
+  <div class="panel table-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">Lieux les plus consultés</h2>
+        <p class="panel-sub">Détail complet et actions rapides</p>
+      </div>
+      <a class="btn-primary btn-sm" routerLink="/admin/places">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+        Ajouter un lieu
+      </a>
+    </div>
+    <div class="table-wrap">
+      <ng-container *ngIf="!topSearchesLoading && topSearches.length; else tableHolder">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Lieu</th>
+              <th>Favoris</th>
+              <th>Popularité</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of topSearches; let i = index">
+
+              <!-- Rang -->
+              <td class="td-rank">
+                <span class="rank-sm" [class.gold]="i===0" [class.silver]="i===1" [class.bronze]="i===2">{{ i + 1 }}</span>
+              </td>
+
+              <!-- Lieu -->
+              <td class="td-name">
+                <div class="place-cell">
+                  <div class="place-icon"
+                    [style.background]="i % 3 === 0 ? '#eff6ff' : i % 3 === 1 ? '#f0fdf4' : '#faf5ff'"
+                    [style.color]="i % 3 === 0 ? '#3b82f6' : i % 3 === 1 ? '#10b981' : '#8b5cf6'">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                      <path d="M8 1.5C5.51 1.5 3.5 3.51 3.5 6c0 3.38 4.5 8.5 4.5 8.5S12.5 9.38 12.5 6c0-2.49-2.01-4.5-4.5-4.5zm0 6a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/>
+                    </svg>
+                  </div>
+                  <span class="place-name">{{ item.label }}</span>
+                </div>
+              </td>
+
+              <!-- Favoris -->
+              <td class="td-views">
+                <span class="views-badge">
+                  <svg viewBox="0 0 14 14" fill="currentColor" width="11" height="11" style="color:#ef4444"><path d="M7 12.5l-.8-.75C2.3 8.4 0 6.3 0 3.8 0 1.8 1.6.3 3.5.3c1 0 2 .5 2.7 1.3l.8.8.8-.8C8.5.8 9.5.3 10.5.3c1.9 0 3.5 1.5 3.5 3.5 0 2.5-2.3 4.6-6.2 7.95z"/></svg>
+                  {{ item.views }}
+                </span>
+              </td>
+
+              <!-- Popularité -->
+              <td class="td-bar">
+                <div class="pop-bar-wrap">
+                  <div class="pop-bar"
+                    [style.width]="(5 - i) * 15 + 25 + '%'"
+                    [style.background]="i === 0 ? '#3b82f6' : i === 1 ? '#8b5cf6' : i === 2 ? '#10b981' : '#f59e0b'">
+                  </div>
+                  <span class="pop-pct">{{ (5 - i) * 15 + 25 }}%</span>
+                </div>
+              </td>
+
+              <!-- Statut -->
+              <td class="td-status">
+                <span class="status-chip active">Actif</span>
+              </td>
+
+              <!-- Actions -->
+              <td class="td-actions">
+                <button class="action-btn edit" title="Modifier" [routerLink]="['/admin/places']">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                    <path d="M11.5 2.5l2 2-8 8H3.5v-2l8-8zM10 4l2 2"/>
+                  </svg>
+                  Modifier
+                </button>
+                <button class="action-btn map" title="Voir sur carte">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                    <path d="M8 1.5C5.51 1.5 3.5 3.51 3.5 6c0 3.38 4.5 8.5 4.5 8.5S12.5 9.38 12.5 6c0-2.49-2.01-4.5-4.5-4.5zm0 6a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/>
+                  </svg>
+                  Carte
+                </button>
+                <button class="action-btn delete" title="Supprimer">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                    <path d="M2 4h12M6 4V2h4v2M5 4v8a1 1 0 001 1h4a1 1 0 001-1V4"/>
+                    <line x1="8" y1="7" x2="8" y2="11"/>
+                  </svg>
+                  Supprimer
+                </button>
+              </td>
+
+            </tr>
+          </tbody>
+        </table>
+      </ng-container>
+      <ng-template #tableHolder>
+        <div class="chart-placeholder table-ph">
+          <div class="loader-ring" *ngIf="topSearchesLoading || loading"></div>
+          <p *ngIf="!topSearchesLoading && !loading">Aucune donnée disponible</p>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <p class="last-updated" *ngIf="lastUpdatedLabel">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" width="11" height="11"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg>
+    Mis à jour à {{ lastUpdatedLabel }}
+  </p>
+
 </section>

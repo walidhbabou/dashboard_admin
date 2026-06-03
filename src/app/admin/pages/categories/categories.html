@@ -1,0 +1,63 @@
+<section class="categories-page">
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Gestion</p>
+      <h1 class="page-title">Catégories</h1>
+      <p class="subtitle">Organisez les lieux touristiques par catégorie.</p>
+    </div>
+    <div class="header-actions">
+      <button class="primary-btn" type="button" (click)="openCreate()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px"><path d="M8 2v12M2 8h12"/></svg>
+        Nouvelle catégorie
+      </button>
+      <button class="ghost-btn" type="button" (click)="load()" [disabled]="loading">Actualiser</button>
+    </div>
+  </header>
+
+  <!-- Search -->
+  <div class="filters-card">
+    <div class="search-field">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px;flex-shrink:0;color:#94a3b8"><circle cx="7" cy="7" r="4"/><path d="M14 14l-3-3"/></svg>
+      <input type="text" placeholder="Rechercher par nom ou description..." [(ngModel)]="searchTerm"/>
+    </div>
+    <span class="count-badge">{{ filtered.length }} catégorie{{ filtered.length !== 1 ? 's' : '' }}</span>
+  </div>
+
+  <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <!-- Skeleton -->
+  <div class="cat-grid" *ngIf="loading">
+    <div class="cat-card skeleton" *ngFor="let _ of [1,2,3,4,5,6]"></div>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-state" *ngIf="!loading && filtered.length === 0">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:40px;height:40px;color:#cbd5e1"><rect x="6" y="10" width="36" height="28" rx="4"/><path d="M16 10V6M32 10V6M6 20h36"/></svg>
+    <p>Aucune catégorie trouvée.</p>
+    <button class="primary-btn" type="button" (click)="openCreate()">Créer la première</button>
+  </div>
+
+  <!-- Grid -->
+  <div class="cat-grid" *ngIf="!loading && filtered.length > 0">
+    <article class="cat-card" *ngFor="let cat of filtered; trackBy: trackById">
+      <div class="cat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </div>
+      <div class="cat-body">
+        <h3 class="cat-name">{{ cat.name }}</h3>
+        <p class="cat-desc">{{ cat.description || 'Aucune description' }}</p>
+        <span class="cat-id">#{{ cat.id }}</span>
+      </div>
+      <div class="cat-actions">
+        <button class="action-btn edit-btn" type="button" (click)="editCategory(cat)" title="Modifier">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 2l3 3-8 8H3v-3L11 2z"/></svg>
+        </button>
+        <button class="action-btn delete-btn" type="button" (click)="deleteCategory(cat)" [disabled]="deletingId === cat.id" title="Supprimer">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4h10M6 4V2h4v2M5 4l1 9h4l1-9"/></svg>
+        </button>
+      </div>
+    </article>
+  </div>
+
+</section>

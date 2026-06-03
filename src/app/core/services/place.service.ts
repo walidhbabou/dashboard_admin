@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { Place, PlaceResponse, CreatePlaceRequest, UpdatePlaceRequest } from '../models/place.model';
+import { Place, PlaceResponse, CreatePlaceRequest, UpdatePlaceRequest, AiSearchResponse } from '../models/place.model';
 import { environment } from '../../../environments/environment';
 
 @Injectable({
@@ -95,5 +95,15 @@ export class PlaceService {
       lng: longitude,
       radius
     });
+  }
+
+  /**
+   * Search places via LLM (Morocco AI Guide) — auto-saves discovered places to DB
+   */
+  aiSearch(query: string, userLatitude?: number, userLongitude?: number): Observable<AiSearchResponse> {
+    const params: Record<string, any> = { query };
+    if (userLatitude != null) params['user_latitude'] = userLatitude;
+    if (userLongitude != null) params['user_longitude'] = userLongitude;
+    return this.apiService.get<AiSearchResponse>('/search', params);
   }
 }

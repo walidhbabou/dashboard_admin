@@ -1,0 +1,227 @@
+<section class="places-page">
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Gestion</p>
+      <h1 class="page-title">Lieux touristiques</h1>
+      <p class="subtitle">{{ places.length }} lieu{{ places.length !== 1 ? 'x' : '' }} dans la base de données</p>
+    </div>
+    <div class="header-actions">
+      <button class="ghost-btn" type="button" (click)="load()" [disabled]="loading">Actualiser</button>
+    </div>
+  </header>
+
+  <!-- ── AI DISCOVERY SECTION ─────────────────────────── -->
+  <div class="ai-discovery">
+    <div class="ai-disc-header">
+      <span class="ai-badge">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:12px;height:12px"><path d="M8 1l1.5 3.5L13 6l-2.5 2.5.6 3.5L8 10.5 4.9 12l.6-3.5L3 6l3.5-.5L8 1z"/></svg>
+        IA
+      </span>
+      <div>
+        <h2 class="ai-disc-title">Découvrir des lieux avec l'IA</h2>
+        <p class="ai-disc-sub">Recherchez des lieux via le LLM Morocco AI Guide pour enrichir automatiquement la base de données</p>
+      </div>
+    </div>
+
+    <div class="ai-search-bar">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:15px;height:15px;flex-shrink:0;color:#64748b"><circle cx="7" cy="7" r="4"/><path d="M14 14l-3-3"/></svg>
+      <input
+        type="text"
+        class="ai-search-input"
+        placeholder='Ex: "restaurants à Marrakech", "plages à Agadir", "riads à Fès"...'
+        [(ngModel)]="aiQuery"
+        (keyup.enter)="performAiSearch()"
+        [disabled]="aiSearching"
+      />
+      <button class="ai-search-btn" [disabled]="aiSearching || !aiQuery.trim()" (click)="performAiSearch()">
+        <svg *ngIf="!aiSearching" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:13px;height:13px"><circle cx="7" cy="7" r="4"/><path d="M14 14l-3-3"/></svg>
+        <span class="ai-spinner" *ngIf="aiSearching"></span>
+        {{ aiSearching ? 'Recherche en cours...' : 'Rechercher avec l\'IA' }}
+      </button>
+      <button class="ghost-btn ai-clear-btn" type="button" *ngIf="aiSearchDone || aiError" (click)="clearAiSearch()">Effacer</button>
+    </div>
+
+    <p class="error-banner" *ngIf="aiError">{{ aiError }}</p>
+
+    <div class="ai-results-panel" *ngIf="aiSearchDone">
+      <div class="ai-reply-box" *ngIf="aiAssistantReply">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px;flex-shrink:0;color:#2563eb"><path d="M14 10a2 2 0 01-2 2H5l-3 3V4a2 2 0 012-2h8a2 2 0 012 2z"/></svg>
+        <p>{{ aiAssistantReply }}</p>
+      </div>
+
+      <div class="ai-results-meta" *ngIf="aiResults.length > 0">
+        <span class="ai-results-count">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:12px;height:12px"><path d="M12 2H4a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2V4a2 2 0 00-2-2z"/><path d="M8 6v4M6 8h4"/></svg>
+          {{ aiResults.length }} lieu{{ aiResults.length !== 1 ? 'x' : '' }} découvert{{ aiResults.length !== 1 ? 's' : '' }} et sauvegardés
+        </span>
+        <span class="ai-context-chip" *ngIf="aiCity">{{ aiCity }}</span>
+        <span class="ai-context-chip" *ngIf="aiCategory">{{ aiCategory }}</span>
+      </div>
+
+      <div class="ai-results-grid" *ngIf="aiResults.length > 0">
+        <div class="ai-result-card" *ngFor="let r of aiResults">
+          <div class="ai-result-photo"
+               [style.backgroundImage]="r.photo_url ? 'url(' + r.photo_url + ')' : 'none'"
+               [class.no-img]="!r.photo_url">
+            <svg *ngIf="!r.photo_url" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:24px;height:24px;color:#94a3b8"><path d="M12 2C8.7 2 6 4.7 6 8c0 4.5 6 12 6 12s6-7.5 6-12c0-3.3-2.7-6-6-6z"/><circle cx="12" cy="8" r="2"/></svg>
+          </div>
+          <div class="ai-result-body">
+            <h4 class="ai-result-name">{{ r.name }}</h4>
+            <p class="ai-result-addr" *ngIf="r.address">
+              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="width:10px;height:10px;flex-shrink:0"><path d="M7 1C4.8 1 3 2.8 3 5c0 3.2 4 8 4 8s4-4.8 4-8c0-2.2-1.8-4-4-4z"/><circle cx="7" cy="5" r="1.5"/></svg>
+              {{ r.address }}
+            </p>
+            <div class="ai-result-stars" *ngIf="r.rating">
+              <span *ngFor="let f of starsArray(r.rating)" class="star" [class.filled]="f">★</span>
+              <span class="rating-num">{{ r.rating.toFixed(1) }}</span>
+            </div>
+          </div>
+          <span class="ai-saved-badge">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="width:10px;height:10px"><path d="M2 6l3 3 5-5"/></svg>
+            Sauvegardé
+          </span>
+        </div>
+      </div>
+
+      <div class="ai-empty" *ngIf="aiResults.length === 0 && aiSearchDone">
+        Aucun lieu retourné par l'IA pour cette recherche.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TRENDING SECTION ───────────────────────────────── -->
+  <div class="trending-section" *ngIf="trendingLoading || trendingPlaces.length > 0">
+    <div class="trending-head">
+      <div class="trending-title-block">
+        <span class="trending-badge">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:13px;height:13px"><path d="M14 2L9 7 6 4 2 8"/><path d="M10 2h4v4"/></svg>
+          Tendances
+        </span>
+        <h2 class="trending-title">Les plus recherchés par les utilisateurs</h2>
+        <p class="trending-sub" *ngIf="!trendingLoading">{{ trendingPlaces.length }} lieu{{ trendingPlaces.length !== 1 ? 'x' : '' }} issus de {{ totalTrendingSearches | number }} recherches</p>
+      </div>
+    </div>
+
+    <!-- Scroll strip -->
+    <div class="trending-strip">
+
+      <!-- Skeleton cards while loading -->
+      <div class="tc-skeleton" *ngFor="let _ of [1,2,3,4,5]; let i = index" [hidden]="!trendingLoading"></div>
+
+      <!-- Real cards -->
+      <article class="trending-card" *ngFor="let place of trendingPlaces; trackBy: trackByKeyword" [hidden]="trendingLoading">
+
+        <!-- Background image -->
+        <div class="tc-bg"
+          [style.backgroundImage]="(place.photoUrl || place.imageUrl) ? 'url(' + (place.photoUrl || place.imageUrl) + ')' : 'none'"
+          [class.no-img]="!(place.photoUrl || place.imageUrl)">
+          <div class="tc-no-img-icon" *ngIf="!(place.photoUrl || place.imageUrl)">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M24 6C16.3 6 10 12.3 10 20c0 9.5 14 26 14 26s14-16.5 14-26c0-7.7-6.3-14-14-14z"/><circle cx="24" cy="20" r="5"/></svg>
+          </div>
+        </div>
+
+        <!-- Gradient overlay -->
+        <div class="tc-overlay"></div>
+
+        <!-- Top badges -->
+        <div class="tc-top">
+          <span class="tc-search-count">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:10px;height:10px"><circle cx="6" cy="6" r="3.5"/><path d="M12 12l-2.5-2.5"/></svg>
+            {{ place.searchCount | number }}
+          </span>
+          <span class="tc-cat-chip" *ngIf="place.category">{{ place.category }}</span>
+        </div>
+
+        <!-- Bottom content -->
+        <div class="tc-body">
+          <div class="tc-keyword">"{{ place.searchKeyword }}"</div>
+          <h3 class="tc-name">{{ place.name }}</h3>
+          <div class="tc-city">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:11px;height:11px;flex-shrink:0"><path d="M7 1C4.8 1 3 2.8 3 5c0 3.2 4 8 4 8s4-4.8 4-8c0-2.2-1.8-4-4-4z"/><circle cx="7" cy="5" r="1.5"/></svg>
+            {{ place.city || place.address || '—' }}
+          </div>
+          <div class="tc-stars" *ngIf="place.rating">
+            <span class="tc-star" *ngFor="let filled of starsArray(place.rating)" [class.filled]="filled">★</span>
+            <span class="tc-rating-num">{{ place.rating.toFixed(1) }}</span>
+          </div>
+        </div>
+
+      </article>
+    </div>
+  </div>
+
+  <!-- ── MANAGEMENT SECTION ─────────────────────────────── -->
+  <div class="mgmt-head">
+    <span class="mgmt-label">Tous les lieux</span>
+    <span class="mgmt-count">{{ filtered.length }} résultat{{ filtered.length !== 1 ? 's' : '' }}</span>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="search-field">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px;flex-shrink:0;color:#94a3b8"><circle cx="7" cy="7" r="4"/><path d="M14 14l-3-3"/></svg>
+      <input type="text" placeholder="Rechercher par nom ou adresse..." [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()"/>
+    </div>
+    <div class="select-group">
+      <label>
+        Ville
+        <select [(ngModel)]="cityFilter" (ngModelChange)="onFilterChange()">
+          <option value="">Toutes</option>
+          <option *ngFor="let c of cities" [value]="c">{{ c }}</option>
+        </select>
+      </label>
+      <label>
+        Catégorie
+        <select [(ngModel)]="categoryFilter" (ngModelChange)="onFilterChange()">
+          <option value="">Toutes</option>
+          <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <!-- Skeleton loading -->
+  <div class="places-grid" *ngIf="loading">
+    <div class="place-card skeleton" *ngFor="let _ of [1,2,3,4,5,6]"></div>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-state" *ngIf="!loading && filtered.length === 0">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:40px;height:40px;color:#cbd5e1"><path d="M24 4C15.2 4 8 11.2 8 20c0 11 16 28 16 28s16-17 16-28c0-8.8-7.2-16-16-16z"/><circle cx="24" cy="20" r="5"/></svg>
+    <p>Aucun lieu ne correspond aux filtres.</p>
+  </div>
+
+  <!-- Grid -->
+  <div class="places-grid" *ngIf="!loading && paged.length > 0">
+    <article class="place-card" *ngFor="let place of paged; trackBy: trackById">
+      <div class="place-photo" [style.backgroundImage]="place.photoUrl ? 'url(' + place.photoUrl + ')' : 'none'">
+        <span class="no-photo" *ngIf="!place.photoUrl">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 2C8.7 2 6 4.7 6 8c0 4.5 6 12 6 12s6-7.5 6-12c0-3.3-2.7-6-6-6z"/><circle cx="12" cy="8" r="2"/></svg>
+        </span>
+        <span class="category-chip" *ngIf="place.category">{{ place.category }}</span>
+      </div>
+      <div class="place-body">
+        <h3 class="place-name">{{ place.name }}</h3>
+        <p class="place-address">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="width:12px;height:12px;flex-shrink:0"><path d="M8 1C5.2 1 3 3.2 3 6c0 3.8 5 10 5 10s5-6.2 5-10c0-2.8-2.2-5-5-5z"/><circle cx="8" cy="6" r="1.5"/></svg>
+          {{ place.city || place.address || '—' }}
+        </p>
+        <div class="place-stars" *ngIf="place.rating">
+          <span class="star" *ngFor="let filled of starsArray(place.rating || 0)" [class.filled]="filled">★</span>
+          <span class="rating-num">{{ place.rating.toFixed(1) }}</span>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- Pagination -->
+  <nav class="pagination" *ngIf="totalPages > 1">
+    <button class="pag-btn" [disabled]="currentPage === 1" (click)="goToPage(currentPage - 1)">‹</button>
+    <button class="pag-btn" *ngFor="let p of pages" [class.active]="p === currentPage" (click)="goToPage(p)">{{ p }}</button>
+    <button class="pag-btn" [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">›</button>
+  </nav>
+
+</section>

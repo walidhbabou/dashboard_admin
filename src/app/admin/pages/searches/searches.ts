@@ -54,8 +54,68 @@ export class Searches implements OnInit {
     );
   }
 
+  protected get chartSeries(): number[] {
+    if (this.searches.length === 0) {
+      return [];
+    }
+
+    const maxTrendPoints = Math.max(...this.searches.map((item) => item.trend.length), 0);
+    if (maxTrendPoints === 0) {
+      return [];
+    }
+
+    const series: number[] = [];
+    for (let index = 0; index < maxTrendPoints; index += 1) {
+      const totalAtIndex = this.searches.reduce((sum, item) => sum + (item.trend[index] ?? 0), 0);
+      series.push(totalAtIndex);
+    }
+    return series;
+  }
+
+  protected get chartMax(): number {
+    const max = this.chartSeries.length > 0 ? Math.max(...this.chartSeries) : 0;
+    return max > 0 ? max : 1;
+  }
+
+  protected get chartLabels(): string[] {
+    return this.chartSeries.map((_, index, all) => `S-${all.length - index - 1}`);
+  }
+
+  protected get totalSearches(): number {
+    return this.searches.reduce((sum, item) => sum + item.count, 0);
+  }
+
+  protected get activeKeywords(): number {
+    return this.searches.length;
+  }
+
+  protected get latestSearchDate(): string {
+    if (this.searches.length === 0) {
+      return '-';
+    }
+    return this.searches.find((item) => item.lastSearched && item.lastSearched !== '-')?.lastSearched ?? '-';
+  }
+
   protected toggleSort(): void {
     this.sortDirection = this.sortDirection === 'desc' ? 'asc' : 'desc';
+  }
+
+  protected trendDirection(trend: number[]): 'up' | 'down' | 'flat' {
+    if (!trend || trend.length < 2) return 'flat';
+    const last = trend[trend.length - 1] ?? 0;
+    const prev = trend[trend.length - 2] ?? 0;
+    if (last > prev) return 'up';
+    if (last < prev) return 'down';
+    return 'flat';
+  }
+
+  protected trendDelta(trend: number[]): string {
+    if (!trend || trend.length < 2) return '';
+    const last = trend[trend.length - 1] ?? 0;
+    const prev = trend[trend.length - 2] ?? 0;
+    if (prev === 0) return last > 0 ? '+∞' : '';
+    const pct = Math.round(((last - prev) / prev) * 100);
+    return (pct > 0 ? '+' : '') + pct + '%';
   }
 
   protected trackById(_: number, item: SearchMetric): number {

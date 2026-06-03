@@ -1,0 +1,68 @@
+<section class="notifications-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Utilisateurs</p>
+      <h1>Creer une notification</h1>
+      <p class="subtitle">Envoyez une notification globale ou ciblee, enregistree dans la base de donnees.</p>
+    </div>
+  </header>
+
+  <p class="error-banner" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <form class="form-card" (ngSubmit)="submitNotification()">
+    <label>
+      Titre
+      <input name="title" [(ngModel)]="form.title" type="text" placeholder="Titre de la notification" required />
+    </label>
+
+    <label>
+      Message
+      <textarea
+        name="message"
+        [(ngModel)]="form.message"
+        rows="5"
+        placeholder="Contenu de la notification"
+        required
+      ></textarea>
+    </label>
+
+    <div class="row">
+      <label>
+        Type
+        <select name="type" [(ngModel)]="form.type">
+          <option value="INFO">Info</option>
+          <option value="SUCCESS">Succes</option>
+          <option value="WARNING">Warning</option>
+          <option value="ALERT">Alerte</option>
+        </select>
+      </label>
+
+      <label>
+        Cible
+        <select name="target" [(ngModel)]="form.target">
+          <option value="ALL">Tous les utilisateurs</option>
+          <option value="USER">Un utilisateur</option>
+        </select>
+      </label>
+    </div>
+
+    <label *ngIf="form.target === 'USER'">
+      Utilisateur
+      <select name="userId" [(ngModel)]="form.userId" [disabled]="usersLoading">
+        <option value="">Selectionner</option>
+        <option *ngFor="let user of users" [value]="user.id">
+          {{ user.fullName || user.username }} ({{ user.email || user.username }})
+        </option>
+      </select>
+    </label>
+
+    <label>
+      Planifier (optionnel)
+      <input name="scheduledAt" [(ngModel)]="form.scheduledAt" type="datetime-local" />
+    </label>
+
+    <button class="primary-btn" type="submit" [disabled]="submitLoading">
+      {{ submitLoading ? 'Envoi...' : 'Creer notification' }}
+    </button>
+  </form>
+</section>

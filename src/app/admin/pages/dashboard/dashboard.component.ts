@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, ChangeDetectionStrategy, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { UserService } from '../../../core/services/user.service';
 import { PlaceService } from '../../../core/services/place.service';
 import { AdminService } from '../../../core/services/admin.service';
@@ -52,6 +53,15 @@ interface TopSearchItem {
   label: string;
   views: string;
   delta: string;
+}
+
+interface StatCard {
+  label: string;
+  value: string | number;
+  delta: string;
+  deltaPositive: boolean;
+  color: string;
+  icon: 'users' | 'places' | 'reviews' | 'searches';
 }
 
 interface SearchSeries {
@@ -134,7 +144,7 @@ interface NewsItem {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -151,10 +161,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
 
+  avgRating = 0;
   loading = false;
   exportingPdf = false;
+  activityLoading = false;
   lastUpdatedLabel = 'À l\'instant';
   errorMessage = '';
+  autoRefresh = false;
+  private autoRefreshIntervalId: any = null;
+  statCards: StatCard[] = [];
 
   summaryCards: SummaryCard[] = [];
   visitSeries: BarSeries[] = [
@@ -217,6 +232,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    if (this.autoRefreshIntervalId) clearInterval(this.autoRefreshIntervalId);
+  }
+
+  toggleAutoRefresh(): void {
+    this.autoRefresh = !this.autoRefresh;
+    if (this.autoRefresh) {
+      this.autoRefreshIntervalId = setInterval(() => this.loadDashboard(), 60000);
+    } else {
+      if (this.autoRefreshIntervalId) { clearInterval(this.autoRefreshIntervalId); this.autoRefreshIntervalId = null; }
+    }
   }
 
   loadDashboard(): void {
@@ -320,6 +345,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
         tone: 'is-mint',
         icon: '📍'
       }
+    ];
+
+    this.statCards = [
+      { label: 'Total Utilisateurs', value: metrics.totalUsers, delta: `+${metrics.growthRate.toFixed(1)}% ce mois`, deltaPositive: true, color: '#f97316', icon: 'users' },
+      { label: 'Utilisateurs Actifs', value: metrics.activeUsers, delta: `${Math.round((metrics.activeUsers / Math.max(metrics.totalUsers, 1)) * 100)}% actifs`, deltaPositive: true, color: '#60a5fa', icon: 'users' },
+      { label: 'Total Lieux', value: metrics.totalPlaces, delta: 'Catalogue en expansion', deltaPositive: true, color: '#34d399', icon: 'places' }
     ];
 
     // Update KPI cards with real data
@@ -437,6 +468,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
       { label: 'Total Utilisateurs', value: 0, delta: 'En attente des données', tone: 'is-peach', icon: '💡' },
       { label: 'Utilisateurs Actifs', value: 0, delta: 'En attente des données', tone: 'is-blue', icon: '👥' },
       { label: 'Total Lieux', value: 0, delta: 'En attente des données', tone: 'is-mint', icon: '📍' }
+    ];
+
+    this.statCards = [
+      { label: 'Total Utilisateurs', value: 0, delta: 'En attente des données', deltaPositive: false, color: '#f97316', icon: 'users' },
+      { label: 'Utilisateurs Actifs', value: 0, delta: 'En attente des données', deltaPositive: false, color: '#60a5fa', icon: 'users' },
+      { label: 'Total Lieux', value: 0, delta: 'En attente des données', deltaPositive: false, color: '#34d399', icon: 'places' }
     ];
 
     this.overviewCards = [

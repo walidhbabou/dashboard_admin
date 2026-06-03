@@ -34,6 +34,7 @@ export class Reviews implements OnInit {
 
   protected searchTerm = '';
   protected ratingFilter: Review['rating'] | 'All' = 'All';
+  protected activeTab: 'all' | 'negative' = 'all';
 
   constructor(private readonly adminApiService: AdminApiService) {}
 
@@ -45,9 +46,21 @@ export class Reviews implements OnInit {
     void this.loadReviews();
   }
 
+  protected get negativeCount(): number {
+    return this.reviews.filter(r => r.rating <= 2).length;
+  }
+
+  protected get ratingDistribution(): { star: number; count: number; pct: number }[] {
+    return [5,4,3,2,1].map(star => {
+      const count = this.reviews.filter(r => r.rating === star).length;
+      return { star, count, pct: this.reviews.length ? Math.round((count / this.reviews.length) * 100) : 0 };
+    });
+  }
+
   protected get filteredReviews(): Review[] {
+    const base = this.activeTab === 'negative' ? this.reviews.filter(r => r.rating <= 2) : this.reviews;
     const term = this.searchTerm.trim().toLowerCase();
-    return this.reviews.filter((review) => {
+    return base.filter((review) => {
       const matchesTerm =
         !term ||
         review.comment.toLowerCase().includes(term) ||
